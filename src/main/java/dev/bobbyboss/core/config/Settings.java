@@ -1,0 +1,225 @@
+package dev.bobbyboss.core.config;
+
+import dev.bobbyboss.core.combat.AttackType;
+import dev.bobbyboss.core.model.Variant;
+import dev.bobbyboss.core.progress.EligibilityRules;
+import dev.bobbyboss.core.progress.RewardPolicy;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Function;
+
+/** Validated configuration. Invalid values fall back to the default with a warning. */
+public final class Settings {
+    public enum Quality {
+        LOW(1, 70, .35, 40, 3), MEDIUM(2, 100, .6, 70, 2), HIGH(2, 130, 1.0, 120, 1), ULTRA(3, 220, 1.5, 200, 1);
+
+        public final int detail;
+        public final int bossBudget;
+        public final double particles;
+        public final int terrainBlocks;
+        public final int waveSpacing;
+
+        Quality(int detail, int bossBudget, double particles, int terrainBlocks, int waveSpacing) {
+            this.detail = detail;
+            this.bossBudget = bossBudget;
+            this.particles = particles;
+            this.terrainBlocks = terrainBlocks;
+            this.waveSpacing = waveSpacing;
+        }
+    }
+
+    public record Elite(double health, double scale, double speed, double damage) {
+    }
+
+    public record Attack(double damage, double range, int cooldownTicks, double knockback) {
+    }
+
+    public record Arena(String world, double x, double y, double z) {
+    }
+
+    public record RewardItem(String material, int amount) {
+    }
+
+    private final Function<String, Object> source;
+    private final Consumer<String> warn;
+
+    public final long requiredKills;
+    public final EligibilityRules eligibility;
+    public final List<Long> milestones;
+    public final double baseHealth;
+    public final double healthPerPlayer;
+    public final double scale;
+    public final double walkSpeed;
+    public final double runSpeed;
+    public final double summonAt;
+    public final double enrageAt;
+    public final double eliteReduction;
+    public final double guardianReduction;
+    public final double arenaRadius;
+    public final Arena arena;
+    public final int timeoutSeconds;
+    public final int retrySeconds;
+    public final Quality quality;
+    public final double soundVolume;
+    public final Map<AttackType, Attack> attacks = new EnumMap<>(AttackType.class);
+    public final Map<Variant, Elite> elites = new EnumMap<>(Variant.class);
+    public final RewardPolicy rewardPolicy;
+    public final int rewardExperience;
+    public final List<RewardItem> rewardItems;
+    public final List<String> rewardCommands;
+    public final boolean repeatable;
+    public final boolean testRewards;
+    public final boolean armorProtection;
+    public final boolean armorEffects;
+    public final boolean voidRescue;
+    public final boolean hudDefault;
+    public final boolean debug;
+
+    public Settings(Function<String, Object> source, Consumer<String> warn) {
+        this.source = source;
+        this.warn = warn;
+        requiredKills = (long) num("progression.required-kills", 10_000, 1, 1_000_000_000);
+        Set<String> colors = new LinkedHashSet<>();
+        for (String c : strings("progression.horse-colors", List.of("DARK_BROWN"))) {
+            String name = c.toUpperCase(Locale.ROOT);
+            if (List.of("WHITE", "CREAMY", "CHESTNUT", "BROWN", "BLACK", "GRAY", "DARK_BROWN").contains(name)) {
+                colors.add(name);
+            } else {
+                warn.accept("progression.horse-colors: unknown colour " + c);
+            }
+        }
+        if (colors.isEmpty()) colors.add("DARK_BROWN");
+        eligibility = new EligibilityRules(colors, bool("progression.count-tamed-horses", false),
+                new LinkedHashSet<>(strings("progression.worlds", List.of())));
+        List<Long> marks = new ArrayList<>();
+        for (String s : strings("progression.milestones",
+                List.of("1", "100", "1000", "2500", "5000", "7500", "9000", "9999", "10000"))) {
+            try {
+                marks.add(Long.parseLong(s.trim()));
+            } catch (NumberFormatException e) {
+                warn.accept("progression.milestones: not a number: " + s);
+            }
+        }
+        milestones = List.copyOf(marks);
+        baseHealth = num("boss.health", 600, 20, 100_000);
+        healthPerPlayer = num("boss.health-per-extra-player", .6, 0, 5);
+        scale = num("boss.scale", 2.2, .8, 4);
+        walkSpeed = num("boss.walk-speed", .2, .02, 1);
+        runSpeed = num("boss.run-speed", .34, .02, 1.5);
+        summonAt = num("phases.summon-at", .65, .1, .95);
+        double enrage = num("phases.enrage-at", .30, .05, .9);
+        if (enrage >= summonAt) {
+            warn.accept("phases.enrage-at must be below phases.summon-at; using half of it");
+            enrage = summonAt / 2;
+        }
+        enrageAt = enrage;
+        eliteReduction = num("phases.damage-reduction-while-elites-live", .6, 0, .95);
+        guardianReduction = num("phases.guardian-extra-reduction", .25, 0, .9);
+        arenaRadius = num("arena.radius", 30, 12, 80);
+        String world = str("arena.world", "");
+        arena = world.isBlank() ? null : new Arena(world, num("arena.x", 0, -3e7, 3e7),
+                num("arena.y", 64, -2048, 2048), num("arena.z", 0, -3e7, 3e7));
+        timeoutSeconds = (int) num("encounter.empty-arena-timeout-seconds", 90, 10, 3600);
+        retrySeconds = (int) num("encounter.retry-seconds", 30, 5, 3600);
+        quality = choice("visuals.quality", Quality.HIGH, Quality.class);
+        soundVolume = num("visuals.sound-volume", 1.0, 0, 4);
+        attack(AttackType.HOOF_SLAM, 11, 11, 1.0);
+        attack(AttackType.STAMPEDE, 12, 24, 1.4);
+        attack(AttackType.REAR_KICK, 9, 7, 1.5);
+        attack(AttackType.FRACTURE, 8, 18, .5);
+        attack(AttackType.LEAP, 13, 10, 1.1);
+        attack(AttackType.SUMMON, 0, 64, 0);
+        elite(Variant.SWIFT, 45, 1.15, .42, 5);
+        elite(Variant.HEAVY, 90, 1.6, .18, 7);
+        elite(Variant.GUARDIAN, 70, 1.4, .2, 5);
+        elite(Variant.TRICKSTER, 55, 1.25, .34, 5);
+        rewardPolicy = choice("reward.distribution", RewardPolicy.TOP_DAMAGE, RewardPolicy.class);
+        rewardExperience = (int) num("reward.experience", 500, 0, 100_000);
+        List<RewardItem> items = new ArrayList<>();
+        for (String s : strings("reward.items", List.of("DIAMOND:5"))) {
+            String[] parts = s.split(":");
+            try {
+                items.add(new RewardItem(parts[0].toUpperCase(Locale.ROOT),
+                        parts.length > 1 ? Math.clamp(Integer.parseInt(parts[1].trim()), 1, 64) : 1));
+            } catch (NumberFormatException e) {
+                warn.accept("reward.items: invalid entry " + s);
+            }
+        }
+        rewardItems = List.copyOf(items);
+        rewardCommands = strings("reward.commands", List.of());
+        repeatable = bool("encounter.repeatable", false);
+        testRewards = bool("test.distribute-rewards", false);
+        armorProtection = bool("armor.protection", true);
+        armorEffects = bool("armor.effects", true);
+        voidRescue = bool("armor.void-rescue", true);
+        hudDefault = bool("hud.progress-bar", true);
+        debug = bool("debug", false);
+    }
+
+    private void attack(AttackType type, double damage, double range, double knockback) {
+        String p = "attacks." + type.key() + ".";
+        attacks.put(type, new Attack(num(p + "damage", damage, 0, 200), num(p + "range", range, 2, 64),
+                (int) (num(p + "cooldown-seconds", type.cooldown / 20.0, 0, 600) * 20),
+                num(p + "knockback", knockback, 0, 5)));
+    }
+
+    private void elite(Variant v, double health, double scale, double speed, double damage) {
+        String p = "elites." + v.name().toLowerCase(Locale.ROOT) + ".";
+        elites.put(v, new Elite(num(p + "health", health, 1, 10_000), num(p + "scale", scale, .5, 3),
+                num(p + "speed", speed, .02, 1), num(p + "damage", damage, 0, 200)));
+    }
+
+    private double num(String path, double def, double min, double max) {
+        Object v = source.apply(path);
+        if (v == null) return def;
+        double d;
+        try {
+            d = v instanceof Number n ? n.doubleValue() : Double.parseDouble(v.toString());
+        } catch (NumberFormatException e) {
+            warn.accept(path + ": '" + v + "' is not a number, using " + def);
+            return def;
+        }
+        if (!(d >= min && d <= max)) {
+            warn.accept(path + ": " + v + " is outside " + min + ".." + max + ", using " + def);
+            return def;
+        }
+        return d;
+    }
+
+    private boolean bool(String path, boolean def) {
+        Object v = source.apply(path);
+        if (v == null) return def;
+        if (v instanceof Boolean b) return b;
+        warn.accept(path + ": expected true or false, using " + def);
+        return def;
+    }
+
+    private String str(String path, String def) {
+        Object v = source.apply(path);
+        return v == null ? def : v.toString();
+    }
+
+    private List<String> strings(String path, List<String> def) {
+        Object v = source.apply(path);
+        if (v == null) return def;
+        if (v instanceof List<?> l) return l.stream().map(String::valueOf).toList();
+        warn.accept(path + ": expected a list, using default");
+        return def;
+    }
+
+    private <E extends Enum<E>> E choice(String path, E def, Class<E> type) {
+        String v = str(path, def.name()).toUpperCase(Locale.ROOT).replace('-', '_');
+        try {
+            return Enum.valueOf(type, v);
+        } catch (IllegalArgumentException e) {
+            warn.accept(path + ": unknown value " + v + ", using " + def);
+            return def;
+        }
+    }
+}

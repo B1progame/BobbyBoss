@@ -1,0 +1,83 @@
+# BobbyBoss 0.1.0-alpha. Invalid values are reported in the console and replaced by defaults.
+# /bobby admin reload applies changes. A running fight keeps the settings it started with.
+
+progression:
+  required-kills: 10000
+  # Horse.Color names: WHITE CREAMY CHESTNUT BROWN BLACK GRAY DARK_BROWN
+  horse-colors: [DARK_BROWN]
+  # false protects other players' tamed horses from being farmed
+  count-tamed-horses: false
+  # empty = all worlds
+  worlds: []
+  # message texts live in lang/*.yml under "milestone"
+  milestones: [1, 100, 1000, 2500, 5000, 7500, 9000, 9999, 10000]
+
+arena:
+  # set with /bobby admin setarena. Empty world = spawn near the player who finished the counter.
+  world: ''
+  x: 0
+  y: 64
+  z: 0
+  radius: 30
+
+encounter:
+  empty-arena-timeout-seconds: 90
+  retry-seconds: 30
+  # true = the counter starts again after a victory
+  repeatable: false
+
+boss:
+  health: 600
+  # +60 % health per participant beyond the first
+  health-per-extra-player: 0.6
+  # 1.0 = ordinary horse
+  scale: 2.2
+  walk-speed: 0.2
+  run-speed: 0.34
+
+phases:
+  summon-at: 0.65
+  enrage-at: 0.30
+  damage-reduction-while-elites-live: 0.6
+  guardian-extra-reduction: 0.25
+
+attacks:
+  hoof_slam: {damage: 11, range: 11, cooldown-seconds: 7, knockback: 1.0}
+  stampede: {damage: 12, range: 24, cooldown-seconds: 9, knockback: 1.4}
+  rear_kick: {damage: 9, range: 7, cooldown-seconds: 5, knockback: 1.5}
+  fracture: {damage: 8, range: 18, cooldown-seconds: 12, knockback: 0.5}
+  leap: {damage: 13, range: 10, cooldown-seconds: 11, knockback: 1.1}
+
+elites:
+  swift: {health: 45, scale: 1.15, speed: 0.42, damage: 5}
+  heavy: {health: 90, scale: 1.6, speed: 0.18, damage: 7}
+  guardian: {health: 70, scale: 1.4, speed: 0.2, damage: 5}
+  trickster: {health: 55, scale: 1.25, speed: 0.34, damage: 5}
+
+visuals:
+  # LOW, MEDIUM, HIGH, ULTRA. Changes cosmetics only, never damage timing.
+  quality: HIGH
+  sound-volume: 1.0
+
+reward:
+  # TOP_DAMAGE, ALL_PARTICIPANTS, RANDOM, FINAL_BLOW
+  distribution: TOP_DAMAGE
+  experience: 500
+  # MATERIAL:amount for every participant
+  items: ['DIAMOND:5']
+  # console commands per participant, %player% is replaced
+  commands: []
+
+armor:
+  protection: true
+  effects: true
+  void-rescue: true
+
+hud:
+  progress-bar: true
+
+test:
+  # keep false: test fights then never hand out permanent items
+  distribute-rewards: false
+
+debug: false

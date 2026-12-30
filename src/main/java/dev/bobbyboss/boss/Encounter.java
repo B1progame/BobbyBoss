@@ -1,0 +1,792 @@
+package dev.bobbyboss.boss;
+
+import dev.bobbyboss.BobbyPlugin;
+import dev.bobbyboss.arena.Ground;
+import dev.bobbyboss.combat.Attack;
+import dev.bobbyboss.combat.Battlefield;
+import dev.bobbyboss.combat.ChargeAttack;
+import dev.bobbyboss.combat.FractureAttack;
+import dev.bobbyboss.combat.KickAttack;
+import dev.bobbyboss.combat.LeapAttack;
+import dev.bobbyboss.combat.SlamAttack;
+import dev.bobbyboss.combat.Waves;
+import dev.bobbyboss.core.anim.Clip;
+import dev.bobbyboss.core.combat.AttackSelector;
+import dev.bobbyboss.core.combat.AttackType;
+import dev.bobbyboss.core.combat.HealthPool;
+import dev.bobbyboss.core.config.Settings;
+import dev.bobbyboss.core.model.Variant;
+import dev.bobbyboss.util.Tags;
+import dev.bobbyboss.vfx.Effect;
+import dev.bobbyboss.vfx.Vfx;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.UUID;
+import net.kyori.adventure.bossbar.BossBar;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
+import org.bukkit.damage.DamageSource;
+import org.bukkit.damage.DamageType;
+import org.bukkit.entity.Player;
+import org.bukkit.util.Vector;
+
+/** One fight from the introduction to cleanup. All on the main thread. */
+public final class Encounter implements Battlefield {
+    public enum State { INTRO, FIGHT, SUMMONING, ENRAGING, STAGGERED, DYING, DONE }
+
+    public enum Outcome { DEFEATED, ABORTED }
+
+    private static final int INTRO_TICKS = 190;
+    private static final Variant[] ELITES = {Variant.SWIFT, Variant.HEAVY, Variant.GUARDIAN, Variant.TRICKSTER};
+
+    private final BobbyPlugin plugin;
+    private final Settings settings;
+    private final Vfx vfx;
+    private final Location centre;
+    public final boolean test;
+    public final String id;
+
+    private final Fighter boss;
+    private final List<Fighter> elites = new ArrayList<>();
+    private final Map<Fighter, Attack> eliteAttacks = new HashMap<>();
+    private final List<Effect> effects = new ArrayList<>();
+    private final List<Effect> incoming = new ArrayList<>();
+    private final Map<UUID, BossBar> bars = new HashMap<>();
+    private final Map<UUID, Double> damage = new HashMap<>();
+    private final AttackSelector selector;
+    private final Random random = new Random();
+
+    private State state = State.INTRO;
+    private HealthPool health;
+    private Attack attack;
+    private UUID targetId;
+    private UUID finalBlow;
+    private int stateTicks;
+    private int age;
+    private int recovery = 40;
+    private int behindTicks;
+    private int stuckTicks;
+    private int emptyTicks;
+    private int shownPhase = 1;
+
+    public Encounter(BobbyPlugin plugin, Location centre, String id, boolean test) {
+        this.plugin = plugin;
+        this.settings = plugin.settings();
+        this.vfx = new Vfx(settings);
+        this.centre = centre.clone();
+        this.id = id;
+        this.test = test;
+        this.health = newPool(1);
+        this.selector = new AttackSelector(t -> settings.attacks.get(t).cooldownTicks(), random);
+        var q = settings.quality;
+        chunkTickets(true);
+        this.boss = new Fighter(plugin.tags(), Variant.ORIGINAL, centre, settings.scale, q.detail, q.bossBudget, false);
+        boss.reveal(0);
+        boss.tick();
+    }
+
+    private HealthPool newPool(int participants) {
+        double max = settings.baseHealth * (1 + settings.healthPerPlayer * Math.max(0, participants - 1));
+        return new HealthPool(max, settings.summonAt, settings.enrageAt, settings.eliteReduction,
+                settings.guardianReduction);
+    }
+
+    private void chunkTickets(boolean add) {
+        World w = centre.getWorld();
+        int r = (int) Math.ceil(radius() / 16);
+        for (int x = -r; x <= r; x++) {
+            for (int z = -r; z <= r; z++) {
+                int cx = (centre.getBlockX() >> 4) + x;
+                int cz = (centre.getBlockZ() >> 4) + z;
+                if (add) w.addPluginChunkTicket(cx, cz, plugin);
+                else w.removePluginChunkTicket(cx, cz, plugin);
+            }
+        }
+    }
+
+    /* Battlefield */
+
+    @Override
+    public Settings settings() {
+        return settings;
+    }
+
+    @Override
+    public Tags tags() {
+        return plugin.tags();
+    }
+
+    @Override
+    public Vfx vfx() {
+        return vfx;
+    }
+
+    @Override
+    public Location centre() {
+        return centre.clone();
+    }
+
+    @Override
+    public double radius() {
+        return settings.arenaRadius;
+    }
+
+    @Override
+    public List<Player> targets() {
+        List<Player> out = new ArrayList<>();
+        for (Player p : centre.getWorld().getPlayers()) {
+            if (p.isDead() || (p.getGameMode() != GameMode.SURVIVAL && p.getGameMode() != GameMode.ADVENTURE)) continue;
+            if (flatDistance(p.getLocation(), centre) <= radius() && Math.abs(p.getY() - centre.getY()) < 16) out.add(p);
+        }
+        return out;
+    }
+
+    private List<Player> audience() {
+        List<Player> out = new ArrayList<>();
+        for (Player p : centre.getWorld().getPlayers()) {
+            if (flatDistance(p.getLocation(), centre) <= radius() + 16) out.add(p);
+        }
+        return out;
+    }
+
+    private static double flatDistance(Location a, Location b) {
+        return Math.hypot(a.getX() - b.getX(), a.getZ() - b.getZ());
+    }
+
+    @Override
+    public void effect(Effect effect) {
+        incoming.add(effect);
+    }
+
+    @Override
+    @SuppressWarnings("UnstableApiUsage")
+    public void hit(Player player, Fighter source, double amount, Location origin, double knockback) {
+        if (amount <= 0 || source == null) return;
+        var builder = DamageSource.builder(DamageType.MOB_ATTACK);
+        // the direct entity gives shields their facing check
+        if (source.body() != null && source.body().isValid()) {
+            builder.withCausingEntity(source.body()).withDirectEntity(source.body());
+        }
+        boolean blocking = player.isBlocking();
+        player.damage(amount, builder.build());
+        Vector away = player.getLocation().toVector().subtract(origin.toVector()).setY(0);
+        if (away.lengthSquared() < 1e-4) away = new Vector(source.forwardX(), 0, source.forwardZ());
+        away.normalize().multiply(.6 * knockback * (blocking ? .4 : 1));
+        player.setVelocity(away.setY(.32 * Math.min(1.2, knockback)));
+    }
+
+    @Override
+    public void warn(String attackKey) {
+        for (Player p : audience()) {
+            p.sendActionBar(plugin.lang().get(p, "fight.warn", plugin.lang().plain(p, "name.attack." + attackKey)));
+        }
+    }
+
+    @Override
+    public void stagger(Fighter fighter) {
+        if (fighter != boss) {
+            fighter.busy = 40;
+            fighter.play(Clip.STAGGER);
+            return;
+        }
+        if (state != State.FIGHT) return;
+        enter(State.STAGGERED);
+        attack = null;
+        boss.play(Clip.STAGGER);
+        announce(null, "fight.staggered", 40);
+    }
+
+    /* damage intake */
+
+    public Fighter fighterOf(org.bukkit.entity.Entity entity) {
+        if (boss.owns(entity)) return boss;
+        for (Fighter f : elites) {
+            if (f.owns(entity)) return f;
+        }
+        return null;
+    }
+
+    public void damaged(Fighter fighter, Player attacker, double amount) {
+        if (state == State.INTRO || state == State.DYING || state == State.DONE || amount <= 0) return;
+        Location at = fighter.position().add(0, 1.2 * fighter.scale, 0);
+        if (fighter == boss) {
+            double dealt = health.damage(amount);
+            if (attacker != null) damage.merge(attacker.getUniqueId(), dealt, Double::sum);
+            if (dealt <= 0) return;
+            if (attacker != null) finalBlow = attacker.getUniqueId();
+            boss.flinch();
+            vfx.sound(at, Sound.ENTITY_HORSE_HURT, 1.2f, .6f);
+            if (health.reduction() > 0) vfx.particle(Particle.ENCHANTED_HIT, at, 10, 1, .1);
+            else vfx.cloud(Vfx.GOLD, at, 6, .6);
+            if (health.dead()) die();
+        } else if (fighter.health > 0) {
+            double dealt = Math.min(amount, fighter.health);
+            fighter.health -= dealt;
+            if (attacker != null) damage.merge(attacker.getUniqueId(), dealt, Double::sum);
+            fighter.flinch();
+            vfx.sound(at, Sound.ENTITY_HORSE_HURT, 1f, 1f);
+            vfx.cloud(Vfx.GOLD, at, 5, .4);
+        }
+    }
+
+    /* main loop */
+
+    public boolean done() {
+        return state == State.DONE;
+    }
+
+    public State state() {
+        return state;
+    }
+
+    public void tick() {
+        if (state == State.DONE) return;
+        age++;
+        stateTicks++;
+        if (boss.modelLost()) { // someone removed our entities: do not limp on
+            finish(Outcome.ABORTED);
+            return;
+        }
+        if (state != State.INTRO && state != State.DYING && boss.hitboxLost()) boss.spawnHitbox();
+        switch (state) {
+            case INTRO -> intro();
+            case FIGHT -> fight();
+            case SUMMONING -> summoning();
+            case ENRAGING -> {
+                if (stateTicks % 4 == 0) vfx.spiral(boss.position(), 2.5 * boss.scale, 2.5 * boss.scale, age, Vfx.ORANGE);
+                if (stateTicks == 44) {
+                    Waves.spawn(this, boss, boss.position(), 9, 6, 1.6, .8);
+                    vfx.sound(boss.position(), Sound.ENTITY_GENERIC_EXPLODE, 2f, .5f);
+                }
+                if (stateTicks >= 60) enter(State.FIGHT);
+            }
+            case STAGGERED -> {
+                if (stateTicks % 5 == 0) {
+                    vfx.particle(Particle.CRIT, boss.position().add(0, 2 * boss.scale, 0), 8, .8, .1);
+                }
+                if (stateTicks >= 60) enter(State.FIGHT);
+            }
+            case DYING -> dying();
+            default -> {
+            }
+        }
+        if (state == State.DONE) return;
+        if (state != State.INTRO && state != State.DYING) {
+            elites();
+            phases();
+            empty();
+        }
+        if (state == State.DONE) return;
+        boss.tick();
+        elites.forEach(Fighter::tick);
+        tickEffects();
+        if (age % 5 == 0) bars();
+    }
+
+    private void enter(State next) {
+        state = next;
+        stateTicks = 0;
+        if (next == State.FIGHT) {
+            boss.play(Clip.IDLE);
+            recovery = 25;
+        }
+    }
+
+    private void intro() {
+        int t = stateTicks;
+        Location at = centre();
+        if (t == 1) {
+            announce("fight.intro-title", "fight.intro-sub", 60);
+            vfx.sound(at, Sound.ENTITY_WARDEN_EMERGE, 3f, .6f);
+        }
+        if (t % 20 == 0 && t < 130) vfx.sound(at, Sound.ENTITY_WARDEN_HEARTBEAT, 3f, .6f + t / 300f);
+        if (t < 120 && t % 2 == 0) {
+            vfx.spiral(at, 4 - t / 40.0, 5, t, Vfx.GOLD);
+            vfx.spiral(at, 5 - t / 40.0, 3, -t, Vfx.DARK);
+        }
+        if (t > 30 && t < 90 && t % 5 == 0) vfx.ring(at, (t - 30) / 6.0, Vfx.ORANGE);
+        if (t == 40 || t == 70) Waves.spawn(this, boss, at, 9, 0, 0, .5 + (t - 40) / 100.0);
+        if (t >= 70 && t <= 120) boss.reveal((t - 70) / 50f);
+        if (t == 121) {
+            boss.reveal(1);
+            vfx.particle(Particle.TOTEM_OF_UNDYING, at.clone().add(0, 3, 0), 80, 1.5, .4);
+        }
+        if (t == 130) {
+            boss.play(Clip.SLAM);
+            vfx.sound(at, Sound.ENTITY_HORSE_ANGRY, 3f, .5f);
+        }
+        if (t == 130 + Clip.SLAM_IMPACT) {
+            announce("fight.title", "fight.subtitle", 50);
+            vfx.sound(at, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 3f, .5f);
+            vfx.sound(at, Sound.ENTITY_ENDER_DRAGON_GROWL, 2f, .7f);
+            vfx.cloud(Vfx.GOLD, at.clone().add(0, 1, 0), 120, 3);
+            Waves.spawn(this, boss, at, 13, 0, 0, 1.2);
+        }
+        if (t >= INTRO_TICKS) {
+            int participants = targets().size();
+            health = newPool(participants);
+            boss.reveal(1);
+            boss.spawnHitbox();
+            enter(State.FIGHT);
+        }
+    }
+
+    private Player target() {
+        List<Player> targets = targets();
+        if (targets.isEmpty()) return null;
+        Player current = targetId == null ? null : Bukkit.getPlayer(targetId);
+        // switch occasionally, preferring whoever is close
+        if (current == null || !targets.contains(current) || age % 120 == 0) {
+            Location at = boss.position();
+            current = random.nextInt(3) == 0 ? targets.get(random.nextInt(targets.size())) : targets.stream()
+                    .min((a, b) -> Double.compare(a.getLocation().distanceSquared(at), b.getLocation().distanceSquared(at)))
+                    .orElseThrow();
+            targetId = current.getUniqueId();
+        }
+        return current;
+    }
+
+    private void fight() {
+        float speed = health.phase() >= 3 ? 1.25f : 1f;
+        if (attack != null) {
+            if (attack.tick()) {
+                attack = null;
+                if (state != State.FIGHT) return;
+                recovery = health.phase() == 3 ? 16 : health.phase() == 2 ? 70 : 40;
+                boss.play(Clip.IDLE);
+            }
+            return;
+        }
+        Player target = target();
+        if (target == null) {
+            boss.play(Clip.IDLE);
+            return;
+        }
+        Location at = boss.position();
+        Location to = target.getLocation();
+        double distance = flatDistance(at, to);
+        boolean behind = targets().stream().anyMatch(p -> {
+            Location l = p.getLocation();
+            double dx = l.getX() - at.getX();
+            double dz = l.getZ() - at.getZ();
+            return Math.hypot(dx, dz) < 7 && (dx * boss.forwardX() + dz * boss.forwardZ()) < -1.5;
+        });
+        behindTicks = behind ? behindTicks + 1 : 0;
+
+        if (recovery > 0) {
+            recovery--;
+            if (recovery < 15) boss.face(to, 4);
+            return; // the punish window: Bobby stands still
+        }
+        AttackType type = selector.choose(age, distance, health.phase(), behindTicks > 30);
+        // moving behind him must be punished by the kick, so only turn when not about to kick
+        if (type != AttackType.REAR_KICK) boss.face(to, health.phase() == 3 ? 9 : 6);
+        if (type != null && (type == AttackType.REAR_KICK || facing(to) || type == AttackType.LEAP)) {
+            if (health.phase() == 2 && type != AttackType.HOOF_SLAM && type != AttackType.REAR_KICK) {
+                // fewer arena-wide threats while the elites fight
+                type = selector.ready(AttackType.HOOF_SLAM, age) && distance <= AttackType.HOOF_SLAM.maxRange
+                        ? AttackType.HOOF_SLAM : null;
+            }
+            if (type != null && begin(type, target, speed)) return;
+        }
+        approach(to, distance);
+    }
+
+    private boolean facing(Location to) {
+        Location at = boss.position();
+        double dx = to.getX() - at.getX();
+        double dz = to.getZ() - at.getZ();
+        double len = Math.hypot(dx, dz);
+        return len < 2 || (dx * boss.forwardX() + dz * boss.forwardZ()) / len > .9;
+    }
+
+    private void approach(Location to, double distance) {
+        if (distance <= 2.2 * boss.scale) {
+            boss.play(facing(to) ? Clip.IDLE : Clip.TURN);
+            return;
+        }
+        boolean run = distance > 12 || health.phase() == 3;
+        double pace = run ? settings.runSpeed : settings.walkSpeed;
+        if (move(pace)) {
+            boss.play(distance > 16 ? Clip.GALLOP : run ? Clip.TROT : Clip.WALK);
+            stuckTicks = 0;
+            if (age % (run ? 6 : 12) == 0) vfx.sound(boss.position(), Sound.ENTITY_HORSE_STEP, 1.5f, .5f);
+        } else if (++stuckTicks > 100) {
+            stuckTicks = 0;
+            poof(boss.position());
+            boss.place(centre);
+            poof(centre);
+        }
+    }
+
+    /** Straight ahead, else try to slide around the obstacle. */
+    private boolean move(double pace) {
+        for (double turn : new double[] {0, .7, -.7, 1.4, -1.4}) {
+            double x = boss.forwardX() * Math.cos(turn) - boss.forwardZ() * Math.sin(turn);
+            double z = boss.forwardX() * Math.sin(turn) + boss.forwardZ() * Math.cos(turn);
+            if (boss.move(x * pace, z * pace, centre, radius())) return true;
+        }
+        return false;
+    }
+
+    private void poof(Location at) {
+        vfx.particle(Particle.POOF, at.clone().add(0, 2, 0), 40, 1.5, .1);
+        vfx.sound(at, Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 2f, .6f);
+    }
+
+    /** Also used by the admin command. */
+    public boolean begin(AttackType type, Player target, float speed) {
+        if (state != State.FIGHT || attack != null) return false;
+        if (type == AttackType.SUMMON) {
+            startSummon();
+            return true;
+        }
+        var cfg = settings.attacks.get(type);
+        Attack next = switch (type) {
+            case HOOF_SLAM -> new SlamAttack(this, boss, cfg.damage(), cfg.knockback(), cfg.range(),
+                    health.phase() == 3 ? 10 : 30, speed);
+            case STAMPEDE -> new ChargeAttack(this, boss, target, cfg.damage(), cfg.knockback(), cfg.range(),
+                    settings.runSpeed * 2.6, health.phase() == 3 ? 15 : 35, true, speed);
+            case REAR_KICK -> new KickAttack(this, boss, cfg.damage(), cfg.knockback(), cfg.range(), speed);
+            case FRACTURE -> new FractureAttack(this, boss, target, cfg.damage(), cfg.knockback(), cfg.range(), speed);
+            case LEAP -> LeapAttack.plan(this, boss, target, cfg.damage(), cfg.knockback(), cfg.range(), speed);
+            case SUMMON -> null;
+        };
+        selector.used(type, age);
+        if (next == null) return false;
+        attack = next;
+        behindTicks = 0;
+        return true;
+    }
+
+    private void phases() {
+        if (state != State.FIGHT || attack != null) return;
+        if (health.summonPending()) {
+            startSummon();
+        } else if (health.phase() == 3 && shownPhase < 3) {
+            shownPhase = 3;
+            boss.enrage();
+            boss.play(Clip.ENRAGE);
+            enter(State.ENRAGING);
+            announce("fight.enrage-title", null, 40);
+            vfx.sound(boss.position(), Sound.ENTITY_WARDEN_ROAR, 3f, .8f);
+        }
+    }
+
+    private void startSummon() {
+        if (!elites.isEmpty()) return;
+        shownPhase = Math.max(shownPhase, 2);
+        enter(State.SUMMONING);
+        boss.play(Clip.SUMMON);
+        warn("summon");
+        announce("fight.elites-title", "fight.elites-sub", 60);
+        vfx.sound(boss.position(), Sound.ENTITY_EVOKER_PREPARE_SUMMON, 3f, .6f);
+    }
+
+    private Location eliteSpot(int index) {
+        for (double distance = 6; distance >= 0; distance -= 2) {
+            double a = Math.PI / 4 + index * Math.PI / 2;
+            Location b = boss.position();
+            double x = b.getX() + Math.cos(a) * distance;
+            double z = b.getZ() + Math.sin(a) * distance;
+            double y = Ground.height(b.getWorld(), x, z, b.getY());
+            if (!Double.isNaN(y) && Ground.clear(b.getWorld(), x, y, z, 1, 2.5)) {
+                Location spot = new Location(b.getWorld(), x, y, z);
+                spot.setYaw(boss.yaw());
+                return spot;
+            }
+        }
+        return boss.position();
+    }
+
+    private void summoning() {
+        for (int i = 0; i < ELITES.length; i++) {
+            Location spot = eliteSpot(i);
+            int start = 14 + i * 14;
+            if (stateTicks < start + 24 && stateTicks % 2 == 0) vfx.spiral(spot, 2, 3.5, age + i * 9, Vfx.GOLD);
+            if (stateTicks == start + 10 && elites.size() == i) {
+                var cfg = settings.elites.get(ELITES[i]);
+                Fighter f = new Fighter(plugin.tags(), ELITES[i], spot, cfg.scale(),
+                        Math.min(1, settings.quality.detail), 70, false);
+                f.health = cfg.health();
+                f.busy = 120;
+                f.reveal(0);
+                elites.add(f);
+                vfx.sound(spot, Sound.ENTITY_ILLUSIONER_CAST_SPELL, 2f, .7f + i * .15f);
+            }
+        }
+        for (int i = 0; i < elites.size(); i++) {
+            float reveal = Math.clamp((stateTicks - 24 - i * 14) / 16f, 0, 1);
+            elites.get(i).reveal(reveal);
+        }
+        if (stateTicks >= 90) {
+            for (Fighter f : elites) {
+                f.reveal(1);
+                f.spawnHitbox();
+                f.busy = 30;
+            }
+            reportElites();
+            enter(State.FIGHT);
+        }
+    }
+
+    private void reportElites() {
+        health.elites(elites.size(), elites.stream().anyMatch(f -> f.variant == Variant.GUARDIAN));
+    }
+
+    private void elites() {
+        if (state == State.SUMMONING || elites.isEmpty()) return;
+        for (var it = elites.iterator(); it.hasNext();) {
+            Fighter f = it.next();
+            if (f.health > 0) continue;
+            Location at = f.position().add(0, f.scale, 0);
+            vfx.particle(Particle.POOF, at, 30, .8, .1);
+            vfx.cloud(Vfx.GOLD, at, 40, 1);
+            vfx.sound(at, Sound.ENTITY_HORSE_DEATH, 1.5f, 1.2f);
+            eliteAttacks.remove(f);
+            f.remove();
+            it.remove();
+            reportElites();
+            if (elites.isEmpty()) announce(null, "fight.vulnerable", 50);
+        }
+        for (Fighter f : elites) {
+            if (f.hitboxLost()) f.spawnHitbox();
+            elite(f);
+        }
+    }
+
+    private void elite(Fighter f) {
+        var cfg = settings.elites.get(f.variant);
+        if (f.variant == Variant.GUARDIAN && age % 4 == 0) link(f);
+        Attack current = eliteAttacks.get(f);
+        if (current != null) {
+            if (current.tick()) {
+                eliteAttacks.remove(f);
+                f.busy = 50;
+                f.play(Clip.IDLE);
+            }
+            return;
+        }
+        if (f.busy > 0) return;
+        List<Player> targets = targets();
+        if (targets.isEmpty()) return;
+        Location at = f.position();
+        Player p = targets.stream()
+                .min((a, b) -> Double.compare(a.getLocation().distanceSquared(at), b.getLocation().distanceSquared(at)))
+                .orElseThrow();
+        double distance = flatDistance(at, p.getLocation());
+        f.face(p.getLocation(), 10);
+        // one elite winds up at a time so warnings stay readable
+        boolean token = eliteAttacks.isEmpty() && age % 10 == 0;
+        Attack next = null;
+        if (token) {
+            next = switch (f.variant) {
+                case SWIFT -> distance > 3 && distance < 18
+                        ? new ChargeAttack(this, f, p, cfg.damage(), .8, 12, .9, 20, false, 1.3f) : null;
+                case HEAVY -> distance < 6 ? new SlamAttack(this, f, cfg.damage(), .8, 6, 30, 1f) : null;
+                case GUARDIAN -> distance < 5 ? new KickAttack(this, f, cfg.damage(), 1.2, 5, 1f) : null;
+                case TRICKSTER -> distance < 14 && distance > 3
+                        ? new ChargeAttack(this, f, p, cfg.damage(), .6, 9, .8, 15, false, 1.2f) : null;
+                default -> null;
+            };
+        }
+        if (next instanceof KickAttack) f.face(at.clone().add(at.toVector().subtract(p.getLocation().toVector())), 180);
+        if (next != null) {
+            eliteAttacks.put(f, next);
+            return;
+        }
+        if (f.variant == Variant.TRICKSTER && age % 60 == 0) blink(f, p);
+        Location goal = f.variant == Variant.GUARDIAN
+                // stand between the original and the attacker
+                ? boss.position().add(p.getLocation().toVector().subtract(boss.position().toVector()).multiply(.45))
+                : p.getLocation();
+        if (flatDistance(at, goal) > 3) {
+            f.face(goal, 10);
+            if (f.move(f.forwardX() * cfg.speed(), f.forwardZ() * cfg.speed(), centre, radius())) {
+                f.play(cfg.speed() > .3 ? Clip.GALLOP : Clip.WALK);
+                return;
+            }
+        }
+        f.play(Clip.IDLE);
+    }
+
+    private void link(Fighter guardian) {
+        Location a = guardian.position().add(0, 1.5 * guardian.scale, 0);
+        Vector step = boss.position().add(0, 1.5 * boss.scale, 0).toVector().subtract(a.toVector());
+        int points = (int) Math.max(4, step.length() * 1.5);
+        step.multiply(1.0 / points);
+        for (int i = 0; i < points; i++) vfx.cloud(Vfx.GOLD, a.add(step), 1, 0);
+    }
+
+    /** The trickster jumps beside its target, leaving a short-lived glass afterimage. */
+    private void blink(Fighter f, Player p) {
+        double a = random.nextDouble() * Math.PI * 2;
+        Location l = p.getLocation();
+        double x = l.getX() + Math.cos(a) * 7;
+        double z = l.getZ() + Math.sin(a) * 7;
+        double y = Ground.height(l.getWorld(), x, z, l.getY());
+        if (Double.isNaN(y) || Math.hypot(x - centre.getX(), z - centre.getZ()) > radius()
+                || !Ground.clear(l.getWorld(), x, y, z, 1, 2.5)) {
+            return;
+        }
+        effect(new Afterimage(plugin.tags(), f));
+        poof(f.position());
+        f.place(new Location(l.getWorld(), x, y, z));
+        f.face(l, 180);
+        f.busy = 15;
+    }
+
+    private void empty() {
+        emptyTicks = targets().isEmpty() ? emptyTicks + 1 : 0;
+        if (emptyTicks > settings.timeoutSeconds * 20) finish(Outcome.ABORTED);
+    }
+
+    /** May run inside a damage event (Thorns, mid-iteration), so teardown waits for the next tick. */
+    private void die() {
+        enter(State.DYING);
+        attack = null;
+        boss.play(Clip.STAGGER);
+        vfx.sound(boss.position(), Sound.ENTITY_HORSE_DEATH, 3f, .5f);
+    }
+
+    private void dying() {
+        Location at = boss.position();
+        if (stateTicks == 1) {
+            eliteAttacks.clear();
+            boss.removeHitbox();
+            elites.forEach(Fighter::remove);
+            elites.clear();
+            clearEffects();
+        }
+        if (stateTicks == 30) boss.play(Clip.DEATH);
+        if (stateTicks % 4 == 0 && stateTicks < 130) {
+            vfx.particle(Particle.WAX_ON, at.clone().add(0, boss.scale, 0), 20, boss.scale, .5);
+            vfx.cloud(Vfx.GOLD, at.clone().add(0, boss.scale, 0), 15, boss.scale);
+        }
+        if (stateTicks == 98) {
+            vfx.sound(at, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 3f, .4f);
+            Waves.spawn(this, boss, at, 12, 0, 0, .7);
+        }
+        if (stateTicks >= 130 && stateTicks <= 150 && stateTicks % 4 == 0) {
+            vfx.ring(at, (stateTicks - 128) * .7, Vfx.GOLD);
+        }
+        if (stateTicks == 130) {
+            vfx.sound(at, Sound.UI_TOAST_CHALLENGE_COMPLETE, 3f, 1f);
+            for (Player p : audience()) {
+                p.showTitle(net.kyori.adventure.title.Title.title(plugin.lang().get(p, "fight.victory-title"),
+                        plugin.lang().get(p, "fight.victory-sub", plugin.lang().plain(p, "name.encounter"))));
+            }
+        }
+        if (stateTicks >= 160) finish(Outcome.DEFEATED);
+    }
+
+    private void tickEffects() {
+        effects.addAll(incoming);
+        incoming.clear();
+        for (var it = effects.iterator(); it.hasNext();) {
+            Effect e = it.next();
+            if (!e.tick()) {
+                e.remove();
+                it.remove();
+            }
+        }
+    }
+
+    private void clearEffects() {
+        effects.forEach(Effect::remove);
+        incoming.forEach(Effect::remove);
+        effects.clear();
+        incoming.clear();
+    }
+
+    private void announce(String titleKey, String subtitleKey, int ticks) {
+        for (Player p : audience()) plugin.lang().title(p, titleKey, subtitleKey, ticks);
+    }
+
+    private void bars() {
+        if (state == State.INTRO && stateTicks < 130 + Clip.SLAM_IMPACT) return;
+        List<Player> audience = audience();
+        bars.entrySet().removeIf(e -> {
+            Player p = Bukkit.getPlayer(e.getKey());
+            if (p != null && audience.contains(p)) return false;
+            if (p != null) p.hideBossBar(e.getValue());
+            return true;
+        });
+        String phase = state == State.INTRO ? "hud.intro" : state == State.DYING ? "hud.dying" : "hud.phase" + health.phase();
+        for (Player p : audience) {
+            var name = plugin.lang().get(p, "hud.boss", plugin.lang().plain(p, phase));
+            if (!elites.isEmpty()) {
+                name = name.append(net.kyori.adventure.text.Component.text("  ")).append(plugin.lang().get(p,
+                        "hud.elites", elites.size(), (int) Math.round(health.reduction() * 100)));
+            }
+            var colour = health.phase() == 3 ? BossBar.Color.RED : health.reduction() > 0 ? BossBar.Color.PURPLE
+                    : BossBar.Color.YELLOW;
+            BossBar bar = bars.get(p.getUniqueId());
+            if (bar == null) {
+                bar = BossBar.bossBar(name, health.fraction(), colour, BossBar.Overlay.NOTCHED_20);
+                bars.put(p.getUniqueId(), bar);
+                p.showBossBar(bar);
+            }
+            bar.name(name);
+            bar.progress(health.fraction());
+            bar.color(colour);
+        }
+    }
+
+    public boolean shows(Player p) {
+        return bars.containsKey(p.getUniqueId());
+    }
+
+    public void forcePhase(int phase) {
+        if (state == State.INTRO) {
+            stateTicks = INTRO_TICKS;
+            intro();
+        }
+        if (state == State.DYING || state == State.DONE) return;
+        attack = null;
+        eliteAttacks.clear();
+        elites.forEach(Fighter::remove);
+        elites.clear();
+        health.forcePhase(phase);
+        shownPhase = phase == 3 ? 2 : 1;
+        enter(State.FIGHT);
+    }
+
+    public String debug() {
+        int parts = boss.parts() + elites.stream().mapToInt(Fighter::parts).sum();
+        return "state=" + state + " phase=" + health.phase() + " hp=" + Math.round(health.health()) + "/"
+                + Math.round(health.max()) + " elites=" + elites.size() + " modelDisplays=" + parts
+                + " effects=" + effects.size() + " targets=" + targets().size() + (test ? " (test)" : "");
+    }
+
+    /** Removes everything this encounter created. Safe to call more than once. */
+    public void dispose() {
+        clearEffects();
+        boss.remove();
+        elites.forEach(Fighter::remove);
+        elites.clear();
+        eliteAttacks.clear();
+        bars.forEach((id, bar) -> {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) p.hideBossBar(bar);
+        });
+        bars.clear();
+        chunkTickets(false);
+        state = State.DONE;
+    }
+
+    public void finish(Outcome outcome) {
+        if (state == State.DONE) return;
+        List<Player> audience = audience();
+        Map<UUID, Double> dealt = new HashMap<>(damage);
+        dispose();
+        plugin.bosses().ended(this, outcome, dealt, finalBlow, audience);
+    }
+}

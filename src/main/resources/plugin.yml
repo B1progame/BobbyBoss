@@ -1,0 +1,16 @@
+name: BobbyBoss
+version: '${version}'
+main: dev.bobbyboss.BobbyPlugin
+api-version: '26.3'
+description: The Ten-Thousandth Clone - a vanilla-client raid boss.
+commands:
+  bobby:
+    description: Bobby's legend / Die Legende von Bobby
+    usage: /bobby [status|stats|top|hud|language|admin]
+permissions:
+  bobby.use:
+    description: Player commands
+    default: true
+  bobby.admin:
+    description: Administration and testing
+    default: op
