@@ -12,10 +12,11 @@ java {
 }
 
 repositories {
-    mavenCentral()
+    // Paper first: its group serves paper-api and also proxies what paper-api depends on
     if (!coreOnly && localApi == null) {
         maven("https://repo.papermc.io/repository/maven-public/")
     }
+    mavenCentral()
 }
 
 dependencies {

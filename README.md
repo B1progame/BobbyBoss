@@ -59,13 +59,12 @@ menus only.
 
 ## Build
 ```
-./gradlew build                      # needs repo.papermc.io
+./gradlew build                      # needs repo.papermc.io (paper-api 26.3.build.278-stable)
 ./gradlew test -PcoreOnly            # logic tests only, no Paper repository
 ./gradlew preview -PcoreOnly         # renders docs/preview/*.png
 ./gradlew build -PpaperApiJar=<jar>  # compile against a locally built paper-api
 ```
-`gradle.properties` has `paperVersion=26.3.build.+`. This has not been resolved against Paper's
-repository. Check that it does, then pin the build number for reproducible builds.
+The Paper build is pinned in `gradle.properties`.
 
 ## Previews
 `docs/preview/` holds software renders of the real model and animation data with approximate flat

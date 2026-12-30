@@ -4,7 +4,8 @@
 | Check | Result |
 |---|---|
 | Unit tests (24) | pass |
-| Compile, whole plugin, Java 25 | pass, against a `paper-api` compiled with javac from PaperMC/Paper tag `26.3` |
+| `./gradlew build`, whole plugin, Java 25 | pass, against `io.papermc.paper:paper-api:26.3.build.278-stable` from repo.papermc.io |
+| `./gradlew preview` | pass |
 | Jar contents | plugin classes, plugin.yml, config.yml, both lang files; no Bukkit/Adventure classes bundled |
 | Model renders | inspected by eye (software renderer): angles, slam, gallop, attacks, death, elites |
 
@@ -19,7 +20,9 @@ frame of any animation for any variant.
   are verified: spawning, melee/arrow hits, head box, animation in game, wave/damage sync as seen by
   players, elites, phases, GUI, item language rendering, armour immunity, void rescue, restart
   behaviour, cleanup, multiplayer, performance.
-- The build has not been run against Paper's own repository.
+- A live server test was attempted: the server jar download from `fill-data.papermc.io` was refused by
+  the build environment's network policy. Starting Paper is also expected to need
+  `piston-data.mojang.com` and `libraries.minecraft.net` (not tried). No EULA was accepted.
 - `LegendaryArmor`, listeners and combat classes have no automated tests (they need a server).
 
 ## First in-game checklist
