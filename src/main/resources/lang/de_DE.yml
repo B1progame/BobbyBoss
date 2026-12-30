@@ -113,6 +113,8 @@ cmd:
   no-fight: "<red>Es läuft kein Kampf."
   no-space: "<red>Hier ist nicht genug Platz (fester Boden, freie Fläche, freier Himmel)."
   spawned: "<green>Testkampf gestartet. Er zählt nicht für den Fortschritt."
+  test-gamemode: "<yellow>Du bist im Kreativ- oder Zuschauermodus: Bobby greift dich nicht an."
+  peaceful: "<red>Auf der Schwierigkeit Friedlich richtet Bobby keinen Schaden an. Kein Kampf gestartet."
   despawned: "<green>Kampf beendet."
   unknown: "<red>Unbekannt: {0}"
   attack-queued: "<green>Angriff ausgelöst: {0}"

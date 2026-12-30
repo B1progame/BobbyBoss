@@ -97,7 +97,11 @@ public final class BobbyCommand implements TabExecutor {
         switch (action) {
             case "spawn", "test" -> player(sender, p -> {
                 switch (bosses.startTest(p)) {
-                    case OK -> send(p, "cmd.spawned");
+                    case OK -> {
+                        send(p, "cmd.spawned");
+                        if (!BossManager.fightable(p)) send(p, "cmd.test-gamemode");
+                    }
+                    case PEACEFUL -> send(p, "cmd.peaceful");
                     case BUSY -> send(p, "cmd.busy");
                     case NO_SPACE -> send(p, "cmd.no-space");
                 }

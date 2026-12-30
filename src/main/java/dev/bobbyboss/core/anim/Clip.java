@@ -74,8 +74,9 @@ public enum Clip {
                     .key(64, impact(), Ease.SNAP).key(80, new Pose(), Ease.IN_OUT);
             case JUMP -> new Keyframes().key(0, new Pose(), Ease.LINEAR)
                     .key(JUMP_TAKEOFF - 4, crouch().move("body", 0, -3, 0), Ease.IN_OUT)
-                    .key(JUMP_TAKEOFF + 4, new Pose().rx("body", -24).leg("front_left", -55, 100, 0)
-                            .leg("front_right", -55, 100, 0).leg("rear_left", 52, 0, 0).leg("rear_right", 52, 0, 0),
+                    .key(JUMP_TAKEOFF + 4, new Pose().rx("body", -24).leg("front_left", -30, 92, 16)
+                            .leg("front_right", -22, 84, 16).move("front_left", 0, -3, 2)
+                            .move("front_right", 0, -3, 2).leg("rear_left", 52, 0, 0).leg("rear_right", 52, 0, 0),
                             Ease.OUT)
                     .key(JUMP_LAND - 6, new Pose().rx("body", 14).leg("front_left", -42, 10, 0)
                             .leg("front_right", -42, 10, 0).leg("rear_left", 6, 60, 0).leg("rear_right", 6, 60, 0),
@@ -121,7 +122,9 @@ public enum Clip {
         double a = -pitch;
         return new Pose().rx("body", pitch).rx("neck", a * .35).rx("head", a * .3)
                 .leg("rear_left", a - 24, 46, -22).leg("rear_right", a - 24, 46, -22)
-                .leg("front_left", -42, 96, 10).leg("front_right", -28, 82, 10)
+                .leg("front_left", -40, 92, 22).leg("front_right", -16, 80, 20)
+                // shoulders extend out of the armour so the bent forelegs stay visible
+                .move("front_left", 0, -3.2, 2.2).move("front_right", 0, -3.2, 2.2)
                 .rx("tail", a * .7).rx("tail_end", 14);
     }
 

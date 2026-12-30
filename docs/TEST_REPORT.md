@@ -3,13 +3,13 @@
 ## Done
 | Check | Result |
 |---|---|
-| Unit tests (23) | pass |
+| Unit tests (24) | pass |
 | Compile, whole plugin, Java 25 | pass, against a `paper-api` compiled with javac from PaperMC/Paper tag `26.3` |
 | Jar contents | plugin classes, plugin.yml, config.yml, both lang files; no Bukkit/Adventure classes bundled |
 | Model renders | inspected by eye (software renderer): angles, slam, gallop, attacks, death, elites |
 
 Unit tests cover: horse eligibility, 10,000 threshold and milestones, single trigger, duplicate
-deaths, persistence and restart requeue, reward-once and tie breaking, phase floors, cooldowns and
+deaths, victory status and reward written together, persistence and restart requeue, reward-once and tie breaking, phase floors, cooldowns and
 range, hit de-duplication, wave/cone geometry, easing and blending, invalid config, shipped config,
 language key and placeholder parity, keys used by code, and that no model part detaches in any
 frame of any animation for any variant.

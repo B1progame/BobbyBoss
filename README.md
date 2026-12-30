@@ -78,7 +78,11 @@ colours. They are **not** Minecraft screenshots.
 - No real pathfinding: Bobby steers around small obstacles and returns to the arena centre if stuck.
   Build the arena flat and open.
 - Arrows only hit the body box; the head box is melee only.
-- Difficulty scales boss damage like mob damage. Peaceful means no damage.
+- Difficulty scales boss damage like mob damage. On Peaceful it would be zero, so no fight starts in a
+  Peaceful world (a real encounter stays queued). Switching to Peaceful mid-fight makes Bobby harmless.
+- Only living Survival/Adventure players attract or are attacked by Bobby.
+- Once Bobby is falling he counts as defeated, also on despawn, world unload or shutdown. A hard
+  server crash during the roughly 8 second death animation still queues the fight again.
 - The terrain wave copies full solid blocks only, and may flicker slightly on some surfaces.
 - Bred or spawn-egg dark brown horses count, so the counter can be farmed. Tamed horses do not count.
 - Kills are saved about a second after they happen; a hard crash can lose that last second.

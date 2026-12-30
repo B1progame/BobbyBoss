@@ -68,6 +68,17 @@ public final class ProgressState {
         return true;
     }
 
+    /**
+     * Marks the real encounter won, records its winners and (if repeatable) restarts the counter, all
+     * in memory so the caller can persist it in one write. False if nothing was left to do.
+     */
+    public boolean completeEncounter(String encounter, List<UUID> winners, boolean repeatable) {
+        if (!encounter.equals(encounterId) || !decideReward(encounter, winners)) return false;
+        status = EncounterStatus.DEFEATED;
+        if (repeatable) reset();
+        return true;
+    }
+
     public void reset() {
         kills = 0;
         status = EncounterStatus.COLLECTING;

@@ -21,10 +21,13 @@ public final class Rewards implements Listener {
         this.plugin = plugin;
     }
 
-    public void grant(String encounterId, Map<UUID, Double> damage, UUID finalBlow) {
+    /** test fights have no encounter state to complete, only a reward to record. */
+    public void grant(String encounterId, Map<UUID, Double> damage, UUID finalBlow, boolean test) {
         ProgressState state = plugin.store().state();
         List<UUID> winners = plugin.settings().rewardPolicy.winners(damage, finalBlow, encounterId.hashCode());
-        if (!state.decideReward(encounterId, winners)) return;
+        boolean fresh = test ? state.decideReward(encounterId, winners)
+                : state.completeEncounter(encounterId, winners, plugin.settings().repeatable);
+        if (!fresh) return;
         plugin.store().saveNow();
         for (UUID id : damage.keySet()) {
             Player p = Bukkit.getPlayer(id);

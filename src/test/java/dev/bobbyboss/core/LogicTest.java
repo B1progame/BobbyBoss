@@ -98,6 +98,26 @@ class LogicTest {
     }
 
     @Test
+    void victoryStatusRewardAndResetArriveInOneSnapshot(@TempDir Path dir) throws Exception {
+        for (boolean repeatable : new boolean[] {false, true}) {
+            ProgressState s = new ProgressState();
+            UUID p = UUID.randomUUID();
+            s.recordKill(p, UUID.randomUUID(), 1, MARKS);
+            String fought = s.encounterId;
+            assertTrue(s.completeEncounter(fought, List.of(p), repeatable));
+            StateFile file = new StateFile(dir.resolve(repeatable + ".yml"));
+            file.write(StateFile.serialise(s), 1);
+            ProgressState back = file.load();
+            assertEquals(1, back.pendingArmor.get(p).size());
+            assertEquals(repeatable ? EncounterStatus.COLLECTING : EncounterStatus.DEFEATED, back.status);
+            assertEquals(repeatable ? 0 : 1, back.kills);
+            assertEquals(!repeatable, back.encounterId.equals(fought));
+            assertFalse(back.completeEncounter(fought, List.of(p), repeatable), "only once");
+            assertEquals(1, back.pendingArmor.get(p).size());
+        }
+    }
+
+    @Test
     void rewardPolicyIsDeterministic() {
         UUID a = new UUID(0, 1);
         UUID b = new UUID(0, 2);

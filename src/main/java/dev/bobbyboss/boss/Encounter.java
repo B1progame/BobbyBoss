@@ -27,7 +27,6 @@ import java.util.Random;
 import java.util.UUID;
 import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.Bukkit;
-import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -142,7 +141,7 @@ public final class Encounter implements Battlefield {
     public List<Player> targets() {
         List<Player> out = new ArrayList<>();
         for (Player p : centre.getWorld().getPlayers()) {
-            if (p.isDead() || (p.getGameMode() != GameMode.SURVIVAL && p.getGameMode() != GameMode.ADVENTURE)) continue;
+            if (!BossManager.fightable(p)) continue;
             if (flatDistance(p.getLocation(), centre) <= radius() && Math.abs(p.getY() - centre.getY()) < 16) out.add(p);
         }
         return out;
@@ -784,6 +783,8 @@ public final class Encounter implements Battlefield {
 
     public void finish(Outcome outcome) {
         if (state == State.DONE) return;
+        // once he is falling he has been killed: no despawn, unload or shutdown brings him back
+        if (state == State.DYING) outcome = Outcome.DEFEATED;
         List<Player> audience = audience();
         Map<UUID, Double> dealt = new HashMap<>(damage);
         dispose();

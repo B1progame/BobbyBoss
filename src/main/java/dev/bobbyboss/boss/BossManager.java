@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.bukkit.Bukkit;
+import org.bukkit.Difficulty;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
@@ -25,6 +27,7 @@ public final class BossManager {
     private int previewTicks;
     private long ticks;
     private long retryAt = 100;
+    private boolean disabling;
 
     public BossManager(BobbyPlugin plugin) {
         this.plugin = plugin;
@@ -73,7 +76,8 @@ public final class BossManager {
         Settings.Arena arena = plugin.settings().arena;
         World world = Bukkit.getWorld(arena.world());
         if (world == null) return null;
-        boolean visited = world.getPlayers().stream().anyMatch(p ->
+        if (world.getDifficulty() == Difficulty.PEACEFUL) return null;
+        boolean visited = world.getPlayers().stream().filter(BossManager::fightable).anyMatch(p ->
                 Math.hypot(p.getX() - arena.x(), p.getZ() - arena.z()) <= plugin.settings().arenaRadius);
         if (!visited) return null;
         Location at = new Location(world, arena.x(), arena.y(), arena.z());
@@ -93,11 +97,19 @@ public final class BossManager {
         }
         for (Player p : candidates) {
             var worlds = plugin.settings().eligibility.worlds();
-            if (p.isDead() || (!worlds.isEmpty() && !worlds.contains(p.getWorld().getName()))) continue;
+            if (!fightable(p) || p.getWorld().getDifficulty() == Difficulty.PEACEFUL
+                    || (!worlds.isEmpty() && !worlds.contains(p.getWorld().getName()))) {
+                continue;
+            }
             Location spot = find(p);
             if (spot != null) return spot;
         }
         return null;
+    }
+
+    /** Someone Bobby will actually attack. */
+    public static boolean fightable(Player p) {
+        return !p.isDead() && (p.getGameMode() == GameMode.SURVIVAL || p.getGameMode() == GameMode.ADVENTURE);
     }
 
     /** Searches rings around the player for a safe open spot. */
@@ -116,11 +128,12 @@ public final class BossManager {
         return null;
     }
 
-    public enum Start { OK, BUSY, NO_SPACE }
+    public enum Start { OK, BUSY, NO_SPACE, PEACEFUL }
 
     /** Admin test fight: no progression, and no rewards unless configured. */
     public Start startTest(Player p) {
         if (encounter != null) return Start.BUSY;
+        if (p.getWorld().getDifficulty() == Difficulty.PEACEFUL) return Start.PEACEFUL;
         clearPreview();
         Location spot = find(p);
         if (spot == null) return Start.NO_SPACE;
@@ -133,28 +146,27 @@ public final class BossManager {
         if (encounter == ended) encounter = null;
         ProgressState state = plugin.store().state();
         if (outcome == Encounter.Outcome.DEFEATED) {
-            Bukkit.getScheduler().runTaskLater(plugin, () -> audience.stream().filter(Player::isOnline)
-                    .forEach(p -> plugin.lang().send(p, "chat.final-question")), 60);
+            if (!disabling) { // no tasks may be scheduled while the plugin is disabling
+                Bukkit.getScheduler().runTaskLater(plugin, () -> audience.stream().filter(Player::isOnline)
+                        .forEach(p -> plugin.lang().send(p, "chat.final-question")), 60);
+            }
         } else {
             audience.forEach(p -> plugin.lang().send(p, "chat.aborted"));
         }
         if (ended.test) {
             if (outcome == Encounter.Outcome.DEFEATED && plugin.settings().testRewards) {
-                plugin.rewards().grant(ended.id, damage, finalBlow);
+                plugin.rewards().grant(ended.id, damage, finalBlow, true);
             }
             return;
         }
         if (!ended.id.equals(state.encounterId)) return; // progress was reset during the fight
         if (outcome == Encounter.Outcome.DEFEATED) {
-            state.status = EncounterStatus.DEFEATED;
-            plugin.store().saveNow();
-            plugin.rewards().grant(ended.id, damage, finalBlow);
-            if (plugin.settings().repeatable) state.reset();
+            plugin.rewards().grant(ended.id, damage, finalBlow, false); // saves status and reward together
         } else {
             state.status = EncounterStatus.PENDING;
             retryAt = ticks + plugin.settings().retrySeconds * 20L;
+            plugin.store().saveNow();
         }
-        plugin.store().saveNow();
         plugin.hud().refresh();
     }
 
@@ -220,10 +232,15 @@ public final class BossManager {
         clearPreview();
     }
 
-    /** Plugin disable: remove entities and keep a real fight queued. */
+    /** Plugin disable: remove entities; an unfinished real fight stays queued, a won one is rewarded. */
     public void shutdown() {
+        disabling = true;
         clearPreview();
         if (encounter == null) return;
+        if (encounter.state() == Encounter.State.DYING) {
+            encounter.finish(Encounter.Outcome.DEFEATED);
+            return;
+        }
         if (!encounter.test) plugin.store().state().status = EncounterStatus.PENDING;
         encounter.dispose();
         encounter = null;
