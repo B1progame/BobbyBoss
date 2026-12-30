@@ -12,6 +12,11 @@ name:
     fracture: "Fractured Earth"
     leap: "Crownfall"
     summon: "Clone Convergence"
+    cyclone: "Golden Cyclone"
+    meteors: "Hoof Meteors"
+    chain_dash: "Zig-Zag Sprint"
+    neigh: "Deafening Neigh"
+    corral: "Golden Corral"
 item:
   armor:
     name: "Bobby's Immortal Horse Armor"
@@ -47,6 +52,7 @@ hud:
   phase1: "Phase I - The Original"
   phase2: "Phase II - The Elite Four"
   phase3: "Phase III - The True Bobby"
+  frenzy: "<red>Frenzy"
   intro: "Awakening ..."
   dying: "Defeated"
 fight:
@@ -62,6 +68,10 @@ fight:
   warn: "<gold>⚠ <yellow>{0}"
   victory-title: "<gold><bold>BOBBY WAS DEFEATED"
   victory-sub: "<yellow>{0}"
+  softenrage: "<red><bold>BOBBY IS LOSING IT"
+  neigh-hint: "<green>Take cover or jump!"
+  corral-hint: "<red>Leave the ring through the gap!"
+  heal: "<red>Bobby feeds on {0}!"
 gui:
   title: "The Legend of Bobby"
   legend: "<gold>The legend"

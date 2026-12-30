@@ -47,6 +47,11 @@ public final class Preview {
                 clipTile(model, Clip.KICK, 12), clipTile(model, Clip.KICK, 18),
                 clipTile(model, Clip.SUMMON, 40), clipTile(model, Clip.JUMP, 24),
                 clipTile(model, Clip.STAGGER, 8), clipTile(model, Clip.ENRAGE, 28));
+        sheet(new File(out, "bobby-new-moves.png"), 4, 2, 400,
+                clipTile(model, Clip.SPIN, 0), clipTile(model, Clip.SPIN, 6),
+                clipTile(model, Clip.NEIGH, 26), clipTile(model, Clip.NEIGH, 40),
+                clipTile(model, Clip.SIDE_HOP, 7), clipTile(model, Clip.SIDE_HOP, 12),
+                clipTile(model, Clip.BACKSTEP, 7), clipTile(model, Clip.BACKSTEP, 12));
         BufferedImage[] elites = new BufferedImage[4];
         for (int i = 0; i < 4; i++) {
             Variant v = Variant.values()[i + 1];

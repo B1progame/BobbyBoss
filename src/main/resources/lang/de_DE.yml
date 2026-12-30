@@ -12,6 +12,11 @@ name:
     fracture: "Erdspaltung"
     leap: "Königlicher Sprung"
     summon: "Ruf der Klone"
+    cyclone: "Goldener Wirbelsturm"
+    meteors: "Hufmeteore"
+    chain_dash: "Zickzack-Sprint"
+    neigh: "Ohrenbetäubendes Wiehern"
+    corral: "Goldene Koppel"
 item:
   armor:
     name: "Bobbys unsterbliche Pferderüstung"
@@ -47,6 +52,7 @@ hud:
   phase1: "Phase I - Das Original"
   phase2: "Phase II - Die vier Eliteklone"
   phase3: "Phase III - Der wahre Bobby"
+  frenzy: "<red>Raserei"
   intro: "Er erwacht ..."
   dying: "Besiegt"
 fight:
@@ -62,6 +68,10 @@ fight:
   warn: "<gold>⚠ <yellow>{0}"
   victory-title: "<gold><bold>BOBBY WURDE BESIEGT"
   victory-sub: "<yellow>{0}"
+  softenrage: "<red><bold>BOBBY RASTET AUS"
+  neigh-hint: "<green>Versteckt euch oder springt!"
+  corral-hint: "<red>Raus aus dem Ring - durch die Lücke!"
+  heal: "<red>Bobby heilt sich an {0}!"
 gui:
   title: "Die Legende von Bobby"
   legend: "<gold>Die Legende"

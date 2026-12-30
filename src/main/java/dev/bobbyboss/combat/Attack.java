@@ -27,6 +27,11 @@ public abstract class Attack {
         return (int) Math.ceil(animationTick / speed);
     }
 
+    /** Sprints and dodges: no damage, and a real attack may replace them. */
+    public boolean movementOnly() {
+        return false;
+    }
+
     /** Returns true when finished. */
     public final boolean tick() {
         boolean done = step();

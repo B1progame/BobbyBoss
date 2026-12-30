@@ -10,24 +10,24 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 
-/** Fractured Earth: five cracks fanning out; the wedges between them are safe. */
+/** Fractured Earth: cracks fanning out; the wedges between them are safe. */
 public final class FractureAttack extends Attack {
-    private static final int LINES = 5;
     private final double range;
-    private final double[] angles = new double[LINES];
+    private final double[] angles;
     private final Location origin;
 
     public FractureAttack(Battlefield field, Fighter self, Player target, double damage, double knockback,
-                          double range, float speed) {
+                          double range, int lines, float speed) {
         super(field, self, damage, knockback, speed);
         this.range = range;
+        this.angles = new double[lines];
         this.origin = self.position();
         Location t = target.getLocation();
         // the first crack aims at the target, the rest are evenly spread with a little jitter
         double base = Math.atan2(t.getZ() - origin.getZ(), t.getX() - origin.getX());
-        for (int i = 0; i < LINES; i++) {
+        for (int i = 0; i < lines; i++) {
             double jitter = i == 0 ? 0 : ThreadLocalRandom.current().nextDouble(-.2, .2);
-            angles[i] = base + i * Math.PI * 2 / LINES + jitter;
+            angles[i] = base + i * Math.PI * 2 / lines + jitter;
         }
     }
 

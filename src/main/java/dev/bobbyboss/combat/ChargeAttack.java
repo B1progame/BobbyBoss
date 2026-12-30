@@ -15,6 +15,9 @@ public final class ChargeAttack extends Attack {
     private final double pace;
     private final int recovery;
     private final boolean canStagger;
+    private String warning = "stampede";
+    private float turnRate = 12;
+    private double aimOffset;
     private double travelled;
     private int stopped = -1;
 
@@ -28,6 +31,14 @@ public final class ChargeAttack extends Attack {
         this.canStagger = canStagger;
     }
 
+    /** Used by the zig-zag sprint: own warning, faster turning and an aim beside the target. */
+    ChargeAttack variant(String warningKey, float degreesPerTick, double offsetDegrees) {
+        warning = warningKey;
+        turnRate = degreesPerTick;
+        aimOffset = Math.toRadians(offsetDegrees);
+        return this;
+    }
+
     @Override
     protected boolean step() {
         Vfx vfx = field.vfx();
@@ -35,12 +46,16 @@ public final class ChargeAttack extends Attack {
         Location at = self.position();
         if (tick == 0) {
             self.play(Clip.CHARGE_WINDUP, speed);
-            field.warn("stampede");
+            if (warning != null) field.warn(warning);
         }
         if (tick < windup) {
             // tracking stops 10 ticks early: that is the window to step aside
             if (tick < windup - 10 && target.isOnline() && target.getWorld().equals(at.getWorld())) {
-                self.face(target.getLocation(), 12);
+                Location t = target.getLocation();
+                double dx = t.getX() - at.getX();
+                double dz = t.getZ() - at.getZ();
+                self.face(at.clone().add(dx * Math.cos(aimOffset) - dz * Math.sin(aimOffset), 0,
+                        dx * Math.sin(aimOffset) + dz * Math.cos(aimOffset)), turnRate);
             }
             if (tick % 3 == 0) {
                 vfx.line(at, self.forwardX(), self.forwardZ(), length, 1.6,

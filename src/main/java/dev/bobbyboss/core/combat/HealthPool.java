@@ -5,9 +5,9 @@ package dev.bobbyboss.core.combat;
  * phase 2 cannot be damaged below the enrage threshold while elites live, so no hit skips a phase.
  */
 public final class HealthPool {
-    private final double max;
-    private final double summonAt;
-    private final double enrageAt;
+    private double max;
+    private double summonAt;
+    private double enrageAt;
     private final double eliteReduction;
     private final double guardianReduction;
     private double health;
@@ -58,6 +58,25 @@ public final class HealthPool {
 
     private void advance() {
         if (phase == 2 && elitesAlive == 0 && health <= enrageAt + 1e-9) phase = 3;
+    }
+
+    /** More participants: a bigger pool at the same fraction. It never shrinks. */
+    public void grow(double newMax) {
+        if (newMax <= max) return;
+        double factor = newMax / max;
+        max = newMax;
+        health *= factor;
+        summonAt *= factor;
+        enrageAt *= factor;
+    }
+
+    /** Heals a fraction of max, never back past a phase that has already begun. */
+    public double heal(double fraction) {
+        if (dead() || fraction <= 0) return 0;
+        double ceiling = phase == 1 ? max : phase == 2 ? summonAt : enrageAt;
+        double healed = Math.max(0, Math.min(max * fraction, ceiling - health));
+        health += healed;
+        return healed;
     }
 
     /** Admin testing only. */

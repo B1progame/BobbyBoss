@@ -31,6 +31,9 @@ public interface Battlefield {
 
     void warn(String attackKey);
 
+    /** Short instruction on how to survive the attack. */
+    void hint(String langKey);
+
     /** The charge ran into terrain. */
     void stagger(Fighter fighter);
 }

@@ -16,6 +16,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityMountEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.entity.PlayerLeashEntityEvent;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
@@ -37,6 +38,11 @@ public final class BossListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH)
     public void onDamage(EntityDamageEvent event) {
         Entity entity = event.getEntity();
+        if (entity instanceof Player victim && event instanceof EntityDamageByEntityEvent blow
+                && owned(blow.getDamager())) {
+            limit(victim, event);
+            return;
+        }
         if (!owned(entity) || event.getCause() == EntityDamageEvent.DamageCause.KILL) return;
         Encounter encounter = plugin.bosses().encounter();
         Fighter fighter = encounter == null ? null : encounter.fighterOf(entity);
@@ -51,7 +57,21 @@ public final class BossListener implements Listener {
         }
         double amount = event.getFinalDamage();
         event.setDamage(0); // health is tracked by the encounter; the hitbox never dies
-        encounter.damaged(fighter, attacker, amount);
+        encounter.damaged(fighter, attacker, amount,
+                ((EntityDamageByEntityEvent) event).getDamager() instanceof Projectile);
+    }
+
+    /** No boss hit takes more than the configured amount, whatever the gear or difficulty. */
+    private void limit(Player victim, EntityDamageEvent event) {
+        double cap = plugin.settings().difficulty.maxPlayerDamage();
+        double dealt = event.getFinalDamage();
+        if (dealt > cap) event.setDamage(event.getDamage() * cap / dealt);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPlayerDeath(PlayerDeathEvent event) {
+        Encounter encounter = plugin.bosses().encounter();
+        if (encounter != null && !event.isCancelled()) encounter.playerDied(event.getEntity());
     }
 
     /** Melee on the head box is replayed against the body so cooldown, crits and enchantments apply. */

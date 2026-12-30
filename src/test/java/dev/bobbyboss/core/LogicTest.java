@@ -229,11 +229,11 @@ class LogicTest {
     @Test
     void invalidConfigurationWarnsAndUsesDefaults() {
         List<String> warnings = new ArrayList<>();
-        Map<String, Object> raw = Map.of("boss.health", "lots", "phases.enrage-at", .9,
+        Map<String, Object> raw = Map.of("difficulty.overrides.health", "lots", "phases.enrage-at", .9,
                 "progression.horse-colors", List.of("PINK"), "visuals.quality", "best",
                 "arena.radius", -5, "boss.scale", Double.NaN);
         Settings s = new Settings(raw::get, warnings::add);
-        assertEquals(600, s.baseHealth);
+        assertEquals(1200, s.difficulty.health());
         assertEquals(Set.of("DARK_BROWN"), s.eligibility.colors());
         assertTrue(s.enrageAt < s.summonAt);
         assertEquals(30, s.arenaRadius);

@@ -145,6 +145,11 @@ public final class Fighter {
         yaw += Math.clamp(diff, -maxDegrees, maxDegrees);
     }
 
+    /** Spins in place. */
+    public void turn(float degrees) {
+        yaw += degrees;
+    }
+
     /** Moves along the ground if the way is free and inside the leash. */
     public boolean move(double dx, double dz, Location centre, double leash) {
         double x = position.getX() + dx;

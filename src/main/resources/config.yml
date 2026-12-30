@@ -26,14 +26,34 @@ encounter:
   # true = the counter starts again after a victory
   repeatable: false
 
+difficulty:
+  # NORMAL (small groups), RAID (default: a hard fight for ~20 netherite players), NIGHTMARE
+  preset: RAID
+  # replace "preset" with a number to override one value
+  overrides:
+    health: preset
+    health-per-extra-player: preset
+    max-damage-per-hit: preset
+    max-damage-per-player-per-second: preset
+    # fraction of max health healed per player Bobby kills, and the total limit
+    heal-per-player-kill: preset
+    heal-cap: preset
+    # soft enrage, 0 = never
+    enrage-after-seconds: preset
+    attack-damage-multiplier: preset
+    # no boss hit ever removes more than this from a player (20 = full health)
+    max-damage-to-a-player: preset
+    recovery-multiplier: preset
+    cooldown-multiplier: preset
+    elite-health-per-extra-player: preset
+    dodge-cooldown-ticks: preset
+    sprint-chance: preset
+
 boss:
-  health: 600
-  # +60 % health per participant beyond the first
-  health-per-extra-player: 0.6
   # 1.0 = ordinary horse
   scale: 2.2
-  walk-speed: 0.2
-  run-speed: 0.34
+  walk-speed: 0.26
+  run-speed: 0.5
 
 phases:
   summon-at: 0.65
@@ -47,6 +67,13 @@ attacks:
   rear_kick: {damage: 9, range: 7, cooldown-seconds: 5, knockback: 1.5}
   fracture: {damage: 8, range: 18, cooldown-seconds: 12, knockback: 0.5}
   leap: {damage: 13, range: 10, cooldown-seconds: 11, knockback: 1.1}
+  cyclone: {damage: 10, range: 7, cooldown-seconds: 11, knockback: 1.6}
+  # range is the radius of each falling hoof
+  meteors: {damage: 12, range: 2.8, cooldown-seconds: 13, knockback: 0.8}
+  chain_dash: {damage: 10, range: 14, cooldown-seconds: 15, knockback: 1.2}
+  neigh: {damage: 8, range: 18, cooldown-seconds: 17, knockback: 1.8}
+  # range is the radius of the ring
+  corral: {damage: 13, range: 10, cooldown-seconds: 22, knockback: 0.9}
 
 elites:
   swift: {health: 45, scale: 1.15, speed: 0.42, damage: 5}

@@ -7,6 +7,11 @@ public enum AttackType {
     REAR_KICK(3, 100, 0, 7, 1),
     FRACTURE(2, 240, 4, 22, 1),
     LEAP(3, 220, 6, 24, 3),
+    CYCLONE(3, 220, 0, 8, 1),
+    METEORS(3, 260, 0, 40, 1),
+    CHAIN_DASH(3, 300, 5, 40, 1),
+    NEIGH(2, 340, 0, 26, 1),
+    CORRAL(2, 440, 0, 26, 3),
     SUMMON(0, 0, 0, 64, 2);
 
     public final int weight;

@@ -5,7 +5,7 @@ import java.util.function.Function;
 /** Every animation Bobby knows. Impact ticks here drive damage timing in combat. */
 public enum Clip {
     IDLE, WALK, TROT, GALLOP, TURN, REAR, SLAM, CHARGE_WINDUP, CHARGE, KICK, HURT, SUMMON, JUMP, ENRAGE,
-    STAGGER, DEATH;
+    STAGGER, DEATH, SPIN, NEIGH, SIDE_HOP, BACKSTEP;
 
     public static final int SLAM_IMPACT = 36;
     public static final int KICK_IMPACT = 18;
@@ -13,6 +13,8 @@ public enum Clip {
     public static final int JUMP_TAKEOFF = 20;
     public static final int JUMP_LAND = 42;
     public static final int FRACTURE_IMPACT = 36;
+    public static final int NEIGH_IMPACT = 40;
+    public static final int DODGE_TICKS = 12;
 
     private static final String[] LEGS = {"front_left", "front_right", "rear_left", "rear_right"};
 
@@ -103,6 +105,29 @@ public enum Clip {
                             .leg("rear_left", -55, 115, 0).leg("rear_right", -48, 108, 0).rx("neck", 28), Ease.IN)
                     .key(68, fallen(), Ease.IN).key(74, fallen().rot("body", 0, 0, -5), Ease.OUT)
                     .key(80, fallen(), Ease.IN);
+            // the cyclone: braced low, head down and tail whipping; the yaw is spun by code
+            case SPIN -> loop(12, t -> {
+                double w = t * Math.PI * 2;
+                return new Pose().move("body", 0, -1.2, 0).rot("body", 4, 0, -9).rot("neck", 34, -28, 0)
+                        .rx("head", -10).rot("tail", 70 + 10 * Math.sin(w), 30, 0).rx("tail_end", 25)
+                        .leg("front_left", -30, 20 + 14 * Math.sin(w), 0).leg("front_right", -12, 34, 0)
+                        .leg("rear_left", 14, 30, 0).leg("rear_right", 32, 14 + 14 * Math.sin(w), 0);
+            });
+            case NEIGH -> new Keyframes().key(0, new Pose(), Ease.LINEAR).key(10, crouch(), Ease.IN_OUT)
+                    .key(26, reared(-16).rx("neck", -22).rx("head", -30).rx("jaw", 34), Ease.BACK_OUT)
+                    .key(NEIGH_IMPACT - 4, reared(-18).rx("neck", -30).rx("head", -34).rx("jaw", 40), Ease.IN_OUT)
+                    .key(NEIGH_IMPACT, impact().rx("neck", -14).rx("head", -18).rx("jaw", 42), Ease.SNAP)
+                    .key(NEIGH_IMPACT + 18, new Pose(), Ease.IN_OUT);
+            case SIDE_HOP -> new Keyframes().key(0, new Pose(), Ease.LINEAR).key(3, crouch(), Ease.OUT)
+                    .key(7, new Pose().rot("body", -6, 0, 17).rot("neck", 0, 0, -12).rot("tail", 0, 0, -30)
+                            .leg("front_left", -24, 56, 0).leg("front_right", -18, 48, 0)
+                            .leg("rear_left", 6, 58, 0).leg("rear_right", 10, 50, 0), Ease.OUT)
+                    .key(DODGE_TICKS, crouch(), Ease.IN).key(DODGE_TICKS + 5, new Pose(), Ease.OUT);
+            case BACKSTEP -> new Keyframes().key(0, new Pose(), Ease.LINEAR).key(3, crouch(), Ease.OUT)
+                    .key(7, new Pose().rx("body", -16).rx("neck", 18).rx("head", 8).rx("tail", 30)
+                            .leg("front_left", -30, 70, 10).leg("front_right", -18, 60, 10)
+                            .leg("rear_left", 34, 24, 0).leg("rear_right", 26, 34, 0), Ease.OUT)
+                    .key(DODGE_TICKS, crouch(), Ease.IN).key(DODGE_TICKS + 5, new Pose(), Ease.OUT);
         };
     }
 

@@ -52,8 +52,7 @@ public final class Settings {
     public final long requiredKills;
     public final EligibilityRules eligibility;
     public final List<Long> milestones;
-    public final double baseHealth;
-    public final double healthPerPlayer;
+    public final Difficulty difficulty;
     public final double scale;
     public final double walkSpeed;
     public final double runSpeed;
@@ -107,11 +106,10 @@ public final class Settings {
             }
         }
         milestones = List.copyOf(marks);
-        baseHealth = num("boss.health", 600, 20, 100_000);
-        healthPerPlayer = num("boss.health-per-extra-player", .6, 0, 5);
+        difficulty = difficulty();
         scale = num("boss.scale", 2.2, .8, 4);
-        walkSpeed = num("boss.walk-speed", .2, .02, 1);
-        runSpeed = num("boss.run-speed", .34, .02, 1.5);
+        walkSpeed = num("boss.walk-speed", .26, .02, 1);
+        runSpeed = num("boss.run-speed", .5, .02, 1.5);
         summonAt = num("phases.summon-at", .65, .1, .95);
         double enrage = num("phases.enrage-at", .30, .05, .9);
         if (enrage >= summonAt) {
@@ -135,6 +133,11 @@ public final class Settings {
         attack(AttackType.FRACTURE, 8, 18, .5);
         attack(AttackType.LEAP, 13, 10, 1.1);
         attack(AttackType.SUMMON, 0, 64, 0);
+        attack(AttackType.CYCLONE, 10, 7, 1.6);
+        attack(AttackType.METEORS, 12, 2.8, .8);
+        attack(AttackType.CHAIN_DASH, 10, 14, 1.2);
+        attack(AttackType.NEIGH, 8, 18, 1.8);
+        attack(AttackType.CORRAL, 13, 10, .9);
         elite(Variant.SWIFT, 45, 1.15, .42, 5);
         elite(Variant.HEAVY, 90, 1.6, .18, 7);
         elite(Variant.GUARDIAN, 70, 1.4, .2, 5);
@@ -160,6 +163,31 @@ public final class Settings {
         voidRescue = bool("armor.void-rescue", true);
         hudDefault = bool("hud.progress-bar", true);
         debug = bool("debug", false);
+    }
+
+    private Difficulty difficulty() {
+        Difficulty d = choice("difficulty.preset", Difficulty.Preset.RAID, Difficulty.Preset.class).values;
+        return new Difficulty(
+                override("health", d.health(), 20, 1_000_000),
+                override("health-per-extra-player", d.healthPerPlayer(), 0, 100_000),
+                override("max-damage-per-hit", d.maxHit(), 1, 100_000),
+                override("max-damage-per-player-per-second", d.maxDps(), 1, 100_000),
+                override("heal-per-player-kill", d.healPerKill(), 0, .5),
+                override("heal-cap", d.healCap(), 0, 1),
+                (int) override("enrage-after-seconds", d.enrageSeconds(), 0, 36_000),
+                override("attack-damage-multiplier", d.damageMultiplier(), 0, 50),
+                override("max-damage-to-a-player", d.maxPlayerDamage(), 1, 1000),
+                override("recovery-multiplier", d.recoveryFactor(), .2, 5),
+                override("cooldown-multiplier", d.cooldownFactor(), .2, 5),
+                override("elite-health-per-extra-player", d.eliteHealthPerPlayer(), 0, 20),
+                (int) override("dodge-cooldown-ticks", d.dodgeCooldownTicks(), 20, 10_000),
+                override("sprint-chance", d.sprintChance(), 0, 1));
+    }
+
+    /** "preset" (the shipped value) keeps the preset's number. */
+    private double override(String key, double preset, double min, double max) {
+        String path = "difficulty.overrides." + key;
+        return "preset".equals(String.valueOf(source.apply(path))) ? preset : num(path, preset, min, max);
     }
 
     private void attack(AttackType type, double damage, double range, double knockback) {

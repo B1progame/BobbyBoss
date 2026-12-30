@@ -100,7 +100,7 @@ class ResourceTest {
             return flat.get(path);
         }, warnings::add);
         assertTrue(warnings.isEmpty(), warnings.toString());
-        absent.removeIf(p -> p.startsWith("attacks.summon.")); // Ruf der Klone is phase driven
+        absent.removeIf(p -> p.startsWith("attacks.summon.")); // phase driven
         assertTrue(absent.isEmpty(), "not documented in config.yml: " + absent);
     }
 

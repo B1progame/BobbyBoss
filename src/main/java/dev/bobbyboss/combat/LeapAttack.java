@@ -1,6 +1,5 @@
 package dev.bobbyboss.combat;
 
-import dev.bobbyboss.arena.Ground;
 import dev.bobbyboss.boss.Fighter;
 import dev.bobbyboss.core.anim.Clip;
 import dev.bobbyboss.vfx.Vfx;
@@ -26,28 +25,10 @@ public final class LeapAttack extends Attack {
     /** Null when the landing spot or the arc is obstructed (roof, wall, edge). */
     public static LeapAttack plan(Battlefield field, Fighter self, Player target, double damage,
                                   double knockback, double radius, float speed) {
-        Location from = self.position();
         Location t = target.getLocation();
-        if (Math.hypot(t.getX() - field.centre().getX(), t.getZ() - field.centre().getZ()) > field.radius()) {
-            return null;
-        }
-        double y = Ground.height(from.getWorld(), t.getX(), t.getZ(), t.getY());
-        if (Double.isNaN(y) || Math.abs(y - from.getY()) > 4) return null;
-        Location to = new Location(from.getWorld(), t.getX(), y, t.getZ());
-        for (int i = 1; i <= 12; i++) {
-            Location p = arc(from, to, i / 12.0);
-            // clear() starts one block above the feet, which tolerates gentle slopes
-            if (!Ground.clear(p.getWorld(), p.getX(), p.getY(), p.getZ(), .45 * self.scale, 1.6 * self.scale)) {
-                return null;
-            }
-        }
+        Location to = Paths.landing(field, self, t.getX(), t.getZ(), APEX);
+        if (to == null) return null;
         return new LeapAttack(field, self, to, damage, knockback, radius, speed);
-    }
-
-    private static Location arc(Location a, Location b, double f) {
-        return new Location(a.getWorld(), a.getX() + (b.getX() - a.getX()) * f,
-                a.getY() + (b.getY() - a.getY()) * f + 4 * APEX * f * (1 - f),
-                a.getZ() + (b.getZ() - a.getZ()) * f);
     }
 
     @Override
@@ -66,7 +47,7 @@ public final class LeapAttack extends Attack {
             vfx.ring(to, Math.max(.5, radius * (1 - (double) tick / land)), Vfx.DANGER);
         }
         if (tick > takeoff && tick <= land) {
-            self.place(arc(from, to, (double) (tick - takeoff) / (land - takeoff)));
+            self.place(Paths.arc(from, to, (double) (tick - takeoff) / (land - takeoff), APEX));
             vfx.cloud(Vfx.GOLD, self.position().add(0, 1, 0), 6, .5);
         }
         if (tick == land) {
