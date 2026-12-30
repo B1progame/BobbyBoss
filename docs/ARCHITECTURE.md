@@ -25,3 +25,9 @@ API signatures were checked against the PaperMC/Paper git tag `26.3`.
 ## Known trade-offs
 - Item names follow the client language, not the `/bobby language` override.
 - Armor cannot stop `/kill`-style administrative removal or plugins that delete entities.
+
+## Raid layer
+- `core.config.Difficulty` presets; `core.combat` `Scaling`, `DamageLimiter`, `HealBudget`,
+  `DodgeTracker`, `Steering` (all unit tested).
+- `DodgeMove` and `SprintMove` are movement-only actions that a real attack or phase change may
+  replace. `Paths` validates every leap arc against the leash and terrain.

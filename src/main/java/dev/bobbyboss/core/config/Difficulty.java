@@ -10,8 +10,8 @@ public record Difficulty(double health, double healthPerPlayer, double maxHit, d
                          double eliteHealthPerPlayer, int dodgeCooldownTicks, double sprintChance) {
     public enum Preset {
         NORMAL(new Difficulty(600, 360, 80, 40, .01, .05, 0, 1.2, 14, 1.2, 1.1, .3, 160, .25)),
-        RAID(new Difficulty(1200, 4000, 35, 12, .02, .12, 1080, 3.5, 15, .75, .8, .9, 90, .45)),
-        NIGHTMARE(new Difficulty(1800, 5500, 25, 9, .025, .2, 960, 5, 18, .6, .65, 1.2, 70, .6));
+        RAID(new Difficulty(1200, 4000, 35, 12, .02, .12, 1080, 4.5, 15, .75, .8, .9, 90, .45)),
+        NIGHTMARE(new Difficulty(1800, 5500, 25, 9, .025, .2, 960, 6, 18, .6, .65, 1.2, 70, .6));
 
         public final Difficulty values;
 
