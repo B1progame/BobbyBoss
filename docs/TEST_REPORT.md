@@ -3,7 +3,7 @@
 ## Done
 | Check | Result |
 |---|---|
-| Unit tests (34) | pass |
+| Unit tests (35) | pass |
 | `./gradlew build`, whole plugin, Java 25 | pass, against `io.papermc.paper:paper-api:26.3.build.278-stable` from repo.papermc.io |
 | `./gradlew preview` | pass |
 | Jar contents | plugin classes, plugin.yml, config.yml, both lang files; no Bukkit/Adventure classes bundled |
@@ -14,7 +14,7 @@ deaths, victory status and reward written together, persistence and restart requ
 range, hit de-duplication, wave/cone geometry, easing and blending, invalid config, shipped config,
 language key and placeholder parity, keys used by code, and that no model part detaches in any
 frame of any animation for any variant. Added: raid scaling, damage caps, pool growth,
-healing limit, enrage ramp, dodge triggers, leash clamping, new attack selection, presets.
+healing limit, enrage ramp, dodge triggers, leash clamping, new attack selection, presets, and that every joint stays seated at least 0.9 px deep in every clip.
 
 ## Live server test (Paper 26.3 build 278, Java 25)
 Throwaway server in a directory outside the project, offline mode, bound to 127.0.0.1. The Minecraft

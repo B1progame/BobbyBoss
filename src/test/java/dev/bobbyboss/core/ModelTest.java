@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 
 class ModelTest {
     private static final float TOLERANCE = .35f; // pixels
+    private static final float SEATED = .9f;
 
     @Test
     void budgetsAndScaleAreSensible() {
@@ -46,6 +47,72 @@ class ModelTest {
             }
         }
         assertTrue(failures.isEmpty(), String.join("\n", failures));
+    }
+
+    /** Touching is not enough: every bone must stay visibly seated in its parent. */
+    @Test
+    void jointsStaySeatedInEveryClip() {
+        List<String> failures = new ArrayList<>();
+        for (Variant v : Variant.values()) {
+            for (BossModel model : List.of(HorseModel.create(v), HorseModel.create(v).reduced(1, 70))) {
+                for (Clip clip : Clip.values()) {
+                    Animation a = clip.animation();
+                    for (int t = 0; t <= a.length(); t++) {
+                        Matrix4f[] parts = model.pose(a.sample(t), true);
+                        for (var bone : model.bones()) {
+                            float depth = seating(model, parts, bone.index(), bone.parent());
+                            if (depth < SEATED) failures.add(v + " " + clip + " t=" + t + " " + bone.name() + " " + depth);
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(failures.isEmpty(), failures.size() + " loose joints:\n"
+                + String.join("\n", failures.subList(0, Math.min(40, failures.size()))));
+    }
+
+    /** Deepest overlap between a bone's cubes and its parent's; large when either has no cubes. */
+    private static float seating(BossModel model, Matrix4f[] parts, int bone, int parent) {
+        float best = -1;
+        boolean own = false;
+        boolean theirs = false;
+        for (int i = 0; i < parts.length; i++) {
+            if (model.cubes().get(i).bone() != bone) continue;
+            own = true;
+            for (int j = 0; j < parts.length; j++) {
+                if (model.cubes().get(j).bone() != parent) continue;
+                theirs = true;
+                best = Math.max(best, penetration(corners(parts[i]), corners(parts[j])));
+            }
+        }
+        return own && theirs ? best : Float.MAX_VALUE;
+    }
+
+    /** Smallest overlap along any separating axis; negative when apart. */
+    private static float penetration(Vector3f[] a, Vector3f[] b) {
+        Vector3f[] ea = edges(a);
+        Vector3f[] eb = edges(b);
+        List<Vector3f> axes = new ArrayList<>(List.of(ea));
+        axes.addAll(List.of(eb));
+        for (Vector3f x : ea) {
+            for (Vector3f y : eb) axes.add(new Vector3f(x).cross(y));
+        }
+        float depth = Float.MAX_VALUE;
+        for (Vector3f axis : axes) {
+            if (axis.lengthSquared() < 1e-6) continue;
+            Vector3f n = new Vector3f(axis).normalize();
+            float minA = Float.MAX_VALUE, maxA = -Float.MAX_VALUE, minB = Float.MAX_VALUE, maxB = -Float.MAX_VALUE;
+            for (Vector3f v : a) {
+                minA = Math.min(minA, v.dot(n));
+                maxA = Math.max(maxA, v.dot(n));
+            }
+            for (Vector3f v : b) {
+                minB = Math.min(minB, v.dot(n));
+                maxB = Math.max(maxB, v.dot(n));
+            }
+            depth = Math.min(depth, Math.min(maxA - minB, maxB - minA));
+        }
+        return depth;
     }
 
     @Test

@@ -130,10 +130,13 @@ public final class HorseModel {
         cube(head, 0, 3.9, -.6, 2.2, 1.2, 3, hair, 1);
 
         int jaw = bone("jaw", head, 0, -1.6, 3.6, 0);
-        cube(jaw, 0, -.6, 3.4, 3.8, 1.5, 5.8, LEG, 0);
+        // coloured like the head, deep at the cheek: an open mouth reads as a mouth, not a loose bar
+        cube(jaw, 0, -.6, 3.2, 3.8, 2.1, 6, COAT, 0);
+        cube(jaw, 0, -.6, 5.9, 3.9, 2.2, .9, LEG, 1);
+        cube(jaw, 0, -.1, 1.2, 4, 3, 4, COAT, 0);
         for (int s : new int[] {1, -1}) {
             int ear = bone(s > 0 ? "ear_left" : "ear_right", head, 2 * s, 3.6, -.8, -8);
-            cube(ear, 0, 1.4, 0, 1.7, 3.2, 1.4, COAT, 0);
+            cube(ear, 0, 1.25, 0, 1.7, 3.5, 1.4, COAT, 0);
             cube(ear, 0, 1.4, .75, .8, 2, .3, ACCENT, 2);
             cube(ear, 0, 3.2, 0, 1, .8, 1, GOLD, 2);
         }
@@ -160,7 +163,7 @@ public final class HorseModel {
         cube(lower, 0, -2.2, 0, 3.9 * bulk, 4.2, 3.9 * bulk, GOLD, 0);
         cube(lower, 0, -.3, .2, 4.1 * bulk, .8, 4.1 * bulk, GOLD_SHADE, 2);
         cube(lower, 0, -4.6, 0, 3.8 * bulk, .7, 3.8 * bulk, STRAP, 2);
-        cube(hoof, 0, -1.25, .15, 4 * bulk, 2.5, 4.3 * bulk, HOOF, 0);
+        cube(hoof, 0, -.95, .15, 4 * bulk, 3.1, 4.3 * bulk, HOOF, 0);
     }
 
     private void variantParts(int body, Variant variant, double bulk) {

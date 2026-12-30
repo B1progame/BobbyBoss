@@ -71,8 +71,8 @@ public enum Clip {
                             Ease.OUT)
                     .key(10, new Pose(), Ease.IN_OUT);
             case SUMMON -> new Keyframes().key(0, new Pose(), Ease.LINEAR).key(10, crouch(), Ease.IN_OUT)
-                    .key(28, reared(-38).rx("head", -22).rx("jaw", 28), Ease.BACK_OUT)
-                    .key(55, reared(-42).rx("head", -30).rx("jaw", 32), Ease.IN_OUT)
+                    .key(28, reared(-38).rx("head", -22).rx("jaw", 14), Ease.BACK_OUT)
+                    .key(55, reared(-42).rx("head", -30).rx("jaw", 16), Ease.IN_OUT)
                     .key(64, impact(), Ease.SNAP).key(80, new Pose(), Ease.IN_OUT);
             case JUMP -> new Keyframes().key(0, new Pose(), Ease.LINEAR)
                     .key(JUMP_TAKEOFF - 4, crouch().move("body", 0, -3, 0), Ease.IN_OUT)
@@ -86,19 +86,19 @@ public enum Clip {
                     .key(JUMP_LAND, impact().move("body", 0, -2, 0), Ease.IN)
                     .key(JUMP_LAND + 16, new Pose(), Ease.IN_OUT);
             case ENRAGE -> new Keyframes().key(0, new Pose(), Ease.LINEAR).key(8, crouch(), Ease.IN_OUT)
-                    .key(20, reared(-36).rot("head", -15, 25, 0).rx("jaw", 30), Ease.BACK_OUT)
-                    .key(28, reared(-40).rot("head", -15, -25, 0).rx("jaw", 34), Ease.IN_OUT)
-                    .key(36, reared(-38).rot("head", -15, 25, 0).rx("jaw", 30), Ease.IN_OUT)
+                    .key(20, reared(-36).rot("head", -15, 25, 0).rx("jaw", 15), Ease.BACK_OUT)
+                    .key(28, reared(-40).rot("head", -15, -25, 0).rx("jaw", 17), Ease.IN_OUT)
+                    .key(36, reared(-38).rot("head", -15, 25, 0).rx("jaw", 15), Ease.IN_OUT)
                     .key(44, impact(), Ease.SNAP).key(56, new Pose(), Ease.IN_OUT);
             case STAGGER -> loop(30, t -> {
                 double w = t * Math.PI * 2;
                 return new Pose().rot("body", 6, 0, 6 * Math.sin(w)).rot("neck", 30 + 6 * Math.sin(w * 2), 14 * Math.sin(w), 0)
-                        .rx("head", 14).rx("jaw", 16)
+                        .rx("head", 14).rx("jaw", 11)
                         .leg("front_left", -14, 30, 0).leg("front_right", -4, 12, 0)
                         .leg("rear_left", -6, 20, 0).leg("rear_right", -12, 28, 0);
             });
             case DEATH -> new Keyframes().key(0, new Pose(), Ease.LINEAR)
-                    .key(14, new Pose().rot("body", -10, 0, -9).rx("neck", -16).rx("jaw", 26), Ease.OUT)
+                    .key(14, new Pose().rot("body", -10, 0, -9).rx("neck", -16).rx("jaw", 13), Ease.OUT)
                     .key(30, new Pose().rot("body", 14, 0, 10).rx("neck", 22)
                             .leg("front_left", -62, 125, 0).leg("front_right", -55, 118, 0), Ease.IN_OUT)
                     .key(48, new Pose().leg("front_left", -68, 135, 0).leg("front_right", -62, 128, 0)
@@ -114,9 +114,9 @@ public enum Clip {
                         .leg("rear_left", 14, 30, 0).leg("rear_right", 32, 14 + 14 * Math.sin(w), 0);
             });
             case NEIGH -> new Keyframes().key(0, new Pose(), Ease.LINEAR).key(10, crouch(), Ease.IN_OUT)
-                    .key(26, reared(-16).rx("neck", -22).rx("head", -30).rx("jaw", 34), Ease.BACK_OUT)
-                    .key(NEIGH_IMPACT - 4, reared(-18).rx("neck", -30).rx("head", -34).rx("jaw", 40), Ease.IN_OUT)
-                    .key(NEIGH_IMPACT, impact().rx("neck", -14).rx("head", -18).rx("jaw", 42), Ease.SNAP)
+                    .key(26, reared(-16).rx("neck", -22).rx("head", -30).rx("jaw", 15), Ease.BACK_OUT)
+                    .key(NEIGH_IMPACT - 4, reared(-18).rx("neck", -30).rx("head", -34).rx("jaw", 18), Ease.IN_OUT)
+                    .key(NEIGH_IMPACT, impact().rx("neck", -14).rx("head", -18).rx("jaw", 18), Ease.SNAP)
                     .key(NEIGH_IMPACT + 18, new Pose(), Ease.IN_OUT);
             case SIDE_HOP -> new Keyframes().key(0, new Pose(), Ease.LINEAR).key(3, crouch(), Ease.OUT)
                     .key(7, new Pose().rot("body", -6, 0, 17).rot("neck", 0, 0, -12).rot("tail", 0, 0, -30)
@@ -154,7 +154,7 @@ public enum Clip {
     }
 
     private static Pose impact() {
-        return new Pose().rx("body", 8).rx("neck", 24).rx("head", 8).rx("jaw", 14)
+        return new Pose().rx("body", 8).rx("neck", 24).rx("head", 8).rx("jaw", 10)
                 .leg("front_left", -20, 6, 6).leg("front_right", -20, 6, 6)
                 .leg("rear_left", -14, 12, -6).leg("rear_right", -14, 12, -6).rx("tail", 38);
     }
@@ -171,7 +171,7 @@ public enum Clip {
     }
 
     private static Pose fallen() {
-        return new Pose().rot("root", 0, 0, 86).rx("neck", 26).rx("head", 10).rx("jaw", 18)
+        return new Pose().rot("root", 0, 0, 86).rx("neck", 26).rx("head", 10).rx("jaw", 13)
                 .leg("front_left", -40, 60, 0).leg("front_right", -18, 34, 0)
                 .leg("rear_left", 26, 30, 0).leg("rear_right", 6, 44, 0).rx("tail", 30);
     }
