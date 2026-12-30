@@ -1,8 +1,11 @@
 package dev.bobbyboss.listeners;
 
 import dev.bobbyboss.BobbyPlugin;
+import dev.bobbyboss.core.progress.EligibilityRules.Rejection;
 import dev.bobbyboss.core.progress.HorseFacts;
 import dev.bobbyboss.core.progress.ProgressState;
+import java.util.Locale;
+import java.util.stream.Collectors;
 import org.bukkit.Sound;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Horse;
@@ -24,12 +27,37 @@ public final class ProgressListener implements Listener {
     public void onDeath(EntityDeathEvent event) {
         if (event.getEntityType() != EntityType.HORSE || !(event.getEntity() instanceof Horse horse)) return;
         Player killer = horse.getKiller();
-        if (killer == null) return;
-        HorseFacts facts = new HorseFacts(true, horse.getColor().name(), horse.isTamed(),
-                plugin.tags().isOwned(horse), true, horse.getWorld().getName());
-        if (plugin.settings().eligibility.counts(facts)) {
+        HorseFacts facts = facts(horse, killer != null);
+        var rejection = plugin.settings().eligibility.rejection(facts);
+        if (rejection == null) {
             count(killer, horse.getUniqueId());
+        } else if (killer != null) {
+            explain(killer, rejection);
+        } else if (rejection == Rejection.NO_PLAYER) {
+            // fire, fall or a mob finished it: tell whoever stands next to it
+            horse.getLocation().getNearbyPlayers(8).forEach(p -> explain(p, rejection));
         }
+    }
+
+    public HorseFacts facts(Horse horse, boolean playerKill) {
+        return new HorseFacts(true, horse.getColor().name(), horse.isTamed(), plugin.tags().isOwned(horse),
+                playerKill, horse.getWorld().getName());
+    }
+
+    private void explain(Player p, Rejection rejection) {
+        if (rejection == Rejection.OWN_ENTITY || rejection == Rejection.NOT_A_HORSE
+                || plugin.store().state().notificationsOff.contains(p.getUniqueId())) {
+            return;
+        }
+        String key = "chat.ignored-" + rejection.name().toLowerCase(Locale.ROOT).replace('_', '-');
+        plugin.lang().send(p, key, colours(p));
+    }
+
+    /** The counting colours in the player's language. */
+    public String colours(Player p) {
+        return plugin.settings().eligibility.colors().stream()
+                .map(c -> plugin.lang().plain(p, "name.colour." + c.toLowerCase(Locale.ROOT)))
+                .collect(Collectors.joining(", "));
     }
 
     private void count(Player killer, java.util.UUID horse) {

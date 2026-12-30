@@ -77,6 +77,10 @@ public final class Settings {
     public final boolean armorProtection;
     public final boolean armorEffects;
     public final boolean voidRescue;
+    public final double speedBonus;
+    public final double jumpBonus;
+    public final double safeFallBonus;
+    public final boolean frostWalker;
     public final boolean hudDefault;
     public final boolean debug;
 
@@ -98,7 +102,8 @@ public final class Settings {
                 new LinkedHashSet<>(strings("progression.worlds", List.of())));
         List<Long> marks = new ArrayList<>();
         for (String s : strings("progression.milestones",
-                List.of("1", "100", "1000", "2500", "5000", "7500", "9000", "9999", "10000"))) {
+                List.of("1", "100", "1000", "2000", "3000", "4000", "5000", "6000", "7000", "8000", "9000", "9999",
+                        "10000"))) {
             try {
                 marks.add(Long.parseLong(s.trim()));
             } catch (NumberFormatException e) {
@@ -143,9 +148,9 @@ public final class Settings {
         elite(Variant.GUARDIAN, 70, 1.4, .2, 5);
         elite(Variant.TRICKSTER, 55, 1.25, .34, 5);
         rewardPolicy = choice("reward.distribution", RewardPolicy.TOP_DAMAGE, RewardPolicy.class);
-        rewardExperience = (int) num("reward.experience", 500, 0, 100_000);
+        rewardExperience = (int) num("reward.experience", 0, 0, 100_000);
         List<RewardItem> items = new ArrayList<>();
-        for (String s : strings("reward.items", List.of("DIAMOND:5"))) {
+        for (String s : strings("reward.items", List.of())) {
             String[] parts = s.split(":");
             try {
                 items.add(new RewardItem(parts[0].toUpperCase(Locale.ROOT),
@@ -156,11 +161,15 @@ public final class Settings {
         }
         rewardItems = List.copyOf(items);
         rewardCommands = strings("reward.commands", List.of());
-        repeatable = bool("encounter.repeatable", false);
+        repeatable = bool("encounter.repeatable", true);
         testRewards = bool("test.distribute-rewards", false);
         armorProtection = bool("armor.protection", true);
         armorEffects = bool("armor.effects", true);
         voidRescue = bool("armor.void-rescue", true);
+        speedBonus = num("armor.speed-bonus", .25, 0, 2);
+        jumpBonus = num("armor.jump-bonus", .25, 0, 1);
+        safeFallBonus = num("armor.safe-fall-bonus", 8, 0, 100);
+        frostWalker = bool("armor.frost-walker", true);
         hudDefault = bool("hud.progress-bar", true);
         debug = bool("debug", false);
     }

@@ -1,6 +1,12 @@
 # BobbyBoss 0.1.0-alpha. Invalid values are reported in the console and replaced by defaults.
 # /bobby admin reload applies changes. A running fight keeps the settings it started with.
 
+# Leave this alone: it lets updates replace outdated balance values (old file is kept as .v1.bak)
+config-version: 2
+
+# One shared total: every player's kills go into the same counter.
+# A kill counts when a player lands it on a horse of a listed colour that is not tamed.
+# Aim at a horse and use /bobby admin check to see why it does or does not count.
 progression:
   required-kills: 10000
   # Horse.Color names: WHITE CREAMY CHESTNUT BROWN BLACK GRAY DARK_BROWN
@@ -10,7 +16,7 @@ progression:
   # empty = all worlds
   worlds: []
   # message texts live in lang/*.yml under "milestone"
-  milestones: [1, 100, 1000, 2500, 5000, 7500, 9000, 9999, 10000]
+  milestones: [1, 100, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 9999, 10000]
 
 arena:
   # set with /bobby admin setarena. Empty world = spawn near the player who finished the counter.
@@ -24,7 +30,7 @@ encounter:
   empty-arena-timeout-seconds: 90
   retry-seconds: 30
   # true = the counter starts again after a victory
-  repeatable: false
+  repeatable: true
 
 difficulty:
   # NORMAL (small groups), RAID (default: a hard fight for ~20 netherite players), NIGHTMARE
@@ -89,9 +95,9 @@ visuals:
 reward:
   # TOP_DAMAGE, ALL_PARTICIPANTS, RANDOM, FINAL_BLOW
   distribution: TOP_DAMAGE
-  experience: 500
-  # MATERIAL:amount for every participant
-  items: ['DIAMOND:5']
+  experience: 0
+  # optional extras for every participant, e.g. ['DIAMOND:5']; by default only the armour
+  items: []
   # console commands per participant, %player% is replaced
   commands: []
 
@@ -99,6 +105,12 @@ armor:
   protection: true
   effects: true
   void-rescue: true
+  # boosts while a horse wears it: speed as a fraction (0.25 = +25 %), jump as added strength
+  speed-bonus: 0.25
+  jump-bonus: 0.25
+  safe-fall-bonus: 8
+  # natural-melting ice under the horse on water
+  frost-walker: true
 
 hud:
   progress-bar: true

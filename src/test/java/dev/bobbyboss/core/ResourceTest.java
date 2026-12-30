@@ -64,6 +64,7 @@ class ResourceTest {
         used.remove("hud.phase"); // completed with the phase number
         used.remove("gui.status");
         used.remove("item.armor.lore");
+        used.removeIf(k -> k.startsWith("name.colour") || k.equals("chat.ignored"));
         // keys assembled at runtime
         for (AttackType t : AttackType.values()) used.add("name.attack." + t.key());
         for (Variant v : Variant.values()) {
@@ -71,7 +72,10 @@ class ResourceTest {
         }
         for (EncounterStatus s : EncounterStatus.values()) used.add("gui.status-" + s.name().toLowerCase(Locale.ROOT));
         for (int i = 1; i <= 3; i++) used.add("hud.phase" + i);
-        for (int i = 1; i <= 5; i++) used.add("item.armor.lore" + i);
+        for (int i = 1; i <= 6; i++) used.add("item.armor.lore" + i);
+        for (var r : dev.bobbyboss.core.progress.EligibilityRules.Rejection.values()) {
+            if (r.ordinal() >= 2) used.add("chat.ignored-" + r.name().toLowerCase(Locale.ROOT).replace('_', '-'));
+        }
         for (long m : new Settings(k -> null, w -> {
         }).milestones) used.add("milestone." + m);
         List<String> missing = used.stream().filter(k -> !c.keys(Language.EN).contains(k)).toList();

@@ -159,4 +159,18 @@ class RaidTest {
                 AttackType.NEIGH, AttackType.CORRAL)), seen.toString());
         assertTrue(crowded > calm);
     }
+
+    @Test
+    void uncountedHorsesGiveAReason() {
+        var rules = new dev.bobbyboss.core.progress.EligibilityRules(java.util.Set.of("DARK_BROWN"), false,
+                java.util.Set.of());
+        var ok = new dev.bobbyboss.core.progress.HorseFacts(true, "DARK_BROWN", false, false, true, "world");
+        assertNull(rules.rejection(ok));
+        assertEquals("COLOUR", rules.rejection(new dev.bobbyboss.core.progress.HorseFacts(true, "WHITE", false,
+                false, true, "world")).name());
+        assertEquals("TAMED", rules.rejection(new dev.bobbyboss.core.progress.HorseFacts(true, "DARK_BROWN", true,
+                false, true, "world")).name());
+        assertEquals("NO_PLAYER", rules.rejection(new dev.bobbyboss.core.progress.HorseFacts(true, "DARK_BROWN",
+                false, false, false, "world")).name());
+    }
 }

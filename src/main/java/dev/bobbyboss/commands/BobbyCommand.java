@@ -21,7 +21,7 @@ import org.bukkit.entity.Player;
 public final class BobbyCommand implements TabExecutor {
     private static final List<String> PLAYER = List.of("status", "stats", "top", "hud", "language");
     private static final List<String> ADMIN = List.of("spawn", "test", "despawn", "setkills", "addkills", "reset",
-            "setarena", "reload", "cleanup", "attack", "phase", "model", "animation", "debug", "givearmor");
+            "setarena", "reload", "cleanup", "attack", "phase", "model", "animation", "debug", "givearmor", "check");
 
     private final BobbyPlugin plugin;
 
@@ -163,6 +163,7 @@ public final class BobbyCommand implements TabExecutor {
                     send(p, "cmd.preview", clip.name());
                 }
             });
+            case "check" -> player(sender, this::check);
             case "debug" -> {
                 int owned = (int) Bukkit.getWorlds().stream().flatMap(w -> w.getEntities().stream())
                         .filter(plugin.tags()::isOwned).count();
@@ -181,6 +182,21 @@ public final class BobbyCommand implements TabExecutor {
             }
             default -> send(sender, "cmd.admin-usage");
         }
+    }
+
+    /** Would the horse the admin is looking at count? */
+    private void check(Player p) {
+        if (!(p.getTargetEntity(10) instanceof org.bukkit.entity.Horse horse)) {
+            send(p, "cmd.check-none");
+            return;
+        }
+        var rejection = plugin.settings().eligibility.rejection(plugin.progress().facts(horse, true));
+        send(p, "cmd.check-facts",
+                plugin.lang().plain(p, "name.colour." + horse.getColor().name().toLowerCase(Locale.ROOT)),
+                plugin.lang().plain(p, horse.isTamed() ? "gui.yes" : "gui.no"), horse.getWorld().getName());
+        if (rejection == null) send(p, "cmd.check-counts");
+        else send(p, "chat.ignored-" + rejection.name().toLowerCase(Locale.ROOT).replace('_', '-'),
+                plugin.progress().colours(p));
     }
 
     private void kills(CommandSender sender, boolean add, String value) {

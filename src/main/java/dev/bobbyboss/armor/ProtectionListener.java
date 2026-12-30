@@ -4,15 +4,19 @@ import dev.bobbyboss.BobbyPlugin;
 import io.papermc.paper.event.entity.EntityEquipmentChangedEvent;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.Levelled;
 import org.bukkit.entity.AbstractHorse;
 import org.bukkit.entity.Entity;
 import org.bukkit.event.EventHandler;
@@ -106,12 +110,59 @@ public final class ProtectionListener implements Listener {
         if (plugin.armor().protects(horse)) tracked.add(horse.getUniqueId());
     }
 
+    /*
+     * Vanilla Frost Walker only runs from a player's or mob's feet slot, never the horse body slot,
+     * so it is emulated. Frosted ice melts by itself in light; whatever is left is turned back.
+     */
+    private final Map<Block, Long> frozen = new LinkedHashMap<>();
+
+    private void freeze(AbstractHorse horse) {
+        if (!plugin.settings().frostWalker || !(horse.isOnGround() || horse.isInWater())) return;
+        Location at = horse.getLocation();
+        int y = (int) Math.floor(at.getY() - .5);
+        if (horse.isInWater()) y = (int) Math.floor(at.getY());
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (dx * dx + dz * dz > 6) continue;
+                Block block = at.getWorld().getBlockAt(at.getBlockX() + dx, y, at.getBlockZ() + dz);
+                if (frozen.containsKey(block)) {
+                    frozen.put(block, now + 100);
+                } else if (block.getType() == Material.WATER && block.getBlockData() instanceof Levelled water
+                        && water.getLevel() == 0 && block.getRelative(BlockFace.UP).getType().isAir()) {
+                    block.setType(Material.FROSTED_ICE);
+                    frozen.put(block, now + 100);
+                }
+            }
+        }
+    }
+
+    private void thaw(boolean all) {
+        for (var it = frozen.entrySet().iterator(); it.hasNext();) {
+            var e = it.next();
+            if (!all && e.getValue() > now) continue;
+            Block block = e.getKey();
+            if (block.getType() == Material.FROSTED_ICE) block.setType(Material.WATER);
+            it.remove();
+        }
+    }
+
+    /** Plugin disable: no ice stays behind. */
+    public void shutdown() {
+        thaw(true);
+    }
+
     public void tick(long tick) {
         now = tick;
+        if (tick % 2 == 0 && !tracked.isEmpty()) {
+            for (UUID id : tracked) {
+                if (Bukkit.getEntity(id) instanceof AbstractHorse horse && protects(horse)) freeze(horse);
+            }
+        }
+        if (tick % 10 == 0) thaw(false);
         if (tick % 5 != 0 || tracked.isEmpty()) return;
         for (var it = tracked.iterator(); it.hasNext();) {
             Entity entity = Bukkit.getEntity(it.next());
-            if (!(entity instanceof AbstractHorse horse) || !plugin.armor().protects(horse)) {
+            if (!(entity instanceof AbstractHorse horse) || !protects(horse)) {
                 it.remove();
                 continue;
             }
@@ -124,6 +175,10 @@ public final class ProtectionListener implements Listener {
                         at.getWorld().getUID() + ";" + at.getX() + ";" + at.getY() + ";" + at.getZ());
             }
         }
+    }
+
+    private boolean protects(AbstractHorse horse) {
+        return plugin.armor().protects(horse);
     }
 
     private static boolean safe(Location at) {

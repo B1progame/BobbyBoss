@@ -7,6 +7,7 @@ import dev.bobbyboss.boss.BossManager;
 import dev.bobbyboss.commands.BobbyCommand;
 import dev.bobbyboss.config.ConfigLoader;
 import dev.bobbyboss.core.config.Settings;
+import dev.bobbyboss.core.progress.EncounterStatus;
 import dev.bobbyboss.listeners.BossListener;
 import dev.bobbyboss.listeners.ProgressListener;
 import dev.bobbyboss.persistence.Store;
@@ -28,11 +29,13 @@ public final class BobbyPlugin extends JavaPlugin {
     private ProtectionListener protection;
     private Rewards rewards;
     private BossManager bosses;
+    private ProgressListener progress;
     private long tick;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        ConfigLoader.migrate(this);
         settings = ConfigLoader.load(this);
         tags = new Tags(this);
         lang = new Lang(this);
@@ -45,6 +48,11 @@ public final class BobbyPlugin extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
+        // a counter left stopped by an older version starts again
+        if (settings.repeatable && store.state().status == EncounterStatus.DEFEATED) {
+            store.state().reset();
+            store.saveNow();
+        }
         armor = new LegendaryArmor(this);
         rewards = new Rewards(this);
         hud = new Hud(this);
@@ -53,7 +61,8 @@ public final class BobbyPlugin extends JavaPlugin {
         protection = new ProtectionListener(this);
 
         var pm = getServer().getPluginManager();
-        pm.registerEvents(new ProgressListener(this), this);
+        progress = new ProgressListener(this);
+        pm.registerEvents(progress, this);
         pm.registerEvents(new BossListener(this), this);
         pm.registerEvents(protection, this);
         pm.registerEvents(menu, this);
@@ -83,6 +92,7 @@ public final class BobbyPlugin extends JavaPlugin {
         if (bosses != null) bosses.shutdown();
         if (menu != null) menu.closeAll();
         if (hud != null) hud.shutdown();
+        if (protection != null) protection.shutdown();
         if (store != null && store.loaded()) store.saveNow();
         if (lang != null) lang.shutdown();
     }
@@ -124,6 +134,10 @@ public final class BobbyPlugin extends JavaPlugin {
 
     public Rewards rewards() {
         return rewards;
+    }
+
+    public ProgressListener progress() {
+        return progress;
     }
 
     public BossManager bosses() {
