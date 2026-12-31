@@ -7,6 +7,8 @@ import dev.bobbyboss.core.anim.Animation;
 import dev.bobbyboss.core.anim.Clip;
 import dev.bobbyboss.core.anim.Ease;
 import dev.bobbyboss.core.anim.Pose;
+import dev.bobbyboss.core.anim.Signature;
+import dev.bobbyboss.core.combat.AttackType;
 import dev.bobbyboss.core.model.BossModel;
 import dev.bobbyboss.core.model.HorseModel;
 import dev.bobbyboss.core.model.Variant;
@@ -47,6 +49,46 @@ class ModelTest {
             }
         }
         assertTrue(failures.isEmpty(), String.join("\n", failures));
+    }
+
+    @Test
+    void everyAttackHasItsOwnLookAndMotion() {
+        var looks = new java.util.HashMap<String, AttackType>();
+        var motions = new java.util.HashMap<String, AttackType>();
+        for (AttackType type : AttackType.values()) {
+            Signature s = Signature.of(type);
+            assertNotNull(s, type + " has no signature");
+            assertNull(looks.put(s.shape() + " " + s.colour(), type), type + " looks like another attack");
+            assertNull(motions.put(s.motion() + " " + s.amplitude() + " " + s.cycles() + " " + s.hit(), type),
+                    type + " moves like another attack");
+            assertTrue(s.hit() >= 10, type + " gives no time to react");
+        }
+    }
+
+    /** The signature motions are added on top of attack clips, so they are checked on top of them. */
+    @Test
+    void signatureMotionsKeepEveryJointSeated() {
+        List<String> failures = new ArrayList<>();
+        for (Variant v : Variant.values()) {
+            BossModel model = HorseModel.create(v).reduced(1, 70);
+            for (AttackType type : AttackType.values()) {
+                Animation extra = Signature.of(type).flourish();
+                for (Clip base : new Clip[] {Clip.IDLE, Clip.SLAM, Clip.NEIGH, Clip.CHARGE_WINDUP, Clip.SPIN}) {
+                    for (int t = 0; t <= extra.length(); t += 2) {
+                        Pose pose = new Pose().add(base.animation().sample(t)).add(extra.sample(t));
+                        Matrix4f[] parts = model.pose(pose, true);
+                        for (var bone : model.bones()) {
+                            float depth = seating(model, parts, bone.index(), bone.parent());
+                            if (depth < SEATED * .6f) {
+                                failures.add(v + " " + type + " over " + base + " t=" + t + " " + bone.name() + " " + depth);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(failures.isEmpty(), failures.size() + " loose joints:\n"
+                + String.join("\n", failures.subList(0, Math.min(40, failures.size()))));
     }
 
     /** Touching is not enough: every bone must stay visibly seated in its parent. */

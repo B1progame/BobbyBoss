@@ -12,6 +12,9 @@ public final class AnimationController {
     private float age;
     private float speed = 1;
     private float hurt = -1;
+    private Animation flourish;
+    private float flourishTime;
+    private float flourishSpeed = 1;
 
     public void play(Clip next) {
         play(next, 1);
@@ -32,14 +35,27 @@ public final class AnimationController {
         if (hurt < 0) hurt = 0;
     }
 
+    /** Additive attack signature on top of the running clip. */
+    public void flourish(Animation added, float playbackSpeed) {
+        flourish = added;
+        flourishSpeed = playbackSpeed;
+        flourishTime = 0;
+    }
+
     public Pose tick(float ticks) {
         time += ticks * speed;
         age += ticks;
         Pose target = animation.sample(time);
         current = age >= BLEND_TICKS ? target : Pose.lerp(from, target, Ease.IN_OUT.apply(age / BLEND_TICKS));
-        if (hurt < 0) return current;
+        Pose shown = current;
+        if (flourish != null) {
+            shown = new Pose().add(current).add(flourish.sample(flourishTime));
+            flourishTime += ticks * flourishSpeed;
+            if (flourishTime >= flourish.length()) flourish = null;
+        }
+        if (hurt < 0) return shown;
         Animation flinch = Clip.HURT.animation();
-        Pose out = new Pose().add(current).add(flinch.sample(hurt));
+        Pose out = new Pose().add(shown).add(flinch.sample(hurt));
         hurt += ticks;
         if (hurt >= flinch.length()) hurt = -1;
         return out;

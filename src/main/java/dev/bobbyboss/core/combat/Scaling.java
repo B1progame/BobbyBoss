@@ -41,7 +41,7 @@ public final class Scaling {
 
     /** Elites that may attack at the same time. */
     public static int eliteTokens(int players) {
-        return Math.min(3, 1 + clamp(players) / 8);
+        return Math.min(4, 2 + clamp(players) / 8);
     }
 
     /** Soft enrage: +10 % per 30 s past the timer, at most double. A timer of 0 never enrages. */

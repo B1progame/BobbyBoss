@@ -304,3 +304,15 @@ cmd:
   no-player: "<red>Spieler nicht gefunden."
   armor-given: "<green>Rüstung an {0} übergeben."
   inventory-full: "<red>Das Inventar ist voll."
+status:
+  vulnerable: "<green><bold>Verwundbar - greift jetzt an!"
+  phase: "<red>Unverwundbar - Phasenwechsel"
+  summon: "<light_purple>Seine Elite-Klone erscheinen"
+  elites: "<light_purple>Von seinen Eliten geschützt ({0}%) - besiegt die Klone"
+advancement:
+  fought:
+    title: "Gegen das Original"
+    description: "Du hast in der Schlacht gekämpft, die Bobby bezwang"
+  slayer:
+    title: "Bobby-Bezwinger"
+    description: "Du hast Bobby bezwungen"

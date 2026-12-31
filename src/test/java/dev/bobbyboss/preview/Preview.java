@@ -2,6 +2,7 @@ package dev.bobbyboss.preview;
 
 import dev.bobbyboss.core.anim.Clip;
 import dev.bobbyboss.core.anim.Pose;
+import dev.bobbyboss.core.combat.AttackType;
 import dev.bobbyboss.core.model.BossModel;
 import dev.bobbyboss.core.model.Cube;
 import dev.bobbyboss.core.model.HorseModel;
@@ -58,6 +59,13 @@ public final class Preview {
             elites[i] = tile(v.name(), HorseModel.create(v).reduced(1, 70), new Pose(), 40, 14);
         }
         sheet(new File(out, "bobby-elites.png"), 4, 1, 400, elites);
+        AttackType[] attacks = AttackType.values();
+        BufferedImage[] signed = new BufferedImage[attacks.length];
+        for (int i = 0; i < attacks.length; i++) {
+            var look = dev.bobbyboss.core.anim.Signature.of(attacks[i]);
+            signed[i] = tile(attacks[i].key(), model, look.flourish().sample(look.hit()), 60, 10);
+        }
+        sheet(new File(out, "bobby-signatures.png"), 10, (attacks.length + 9) / 10, 220, signed);
         System.out.println("cubes: " + model.cubes().size() + " -> " + out);
     }
 

@@ -23,6 +23,8 @@ import dev.bobbyboss.combat.EliteArsenal;
 import dev.bobbyboss.combat.EliteFx;
 import dev.bobbyboss.combat.TeamArsenal;
 import dev.bobbyboss.core.anim.Clip;
+import dev.bobbyboss.core.anim.Signature;
+import dev.bobbyboss.vfx.Flair;
 import dev.bobbyboss.core.combat.AttackSelector;
 import dev.bobbyboss.core.combat.AttackType;
 import dev.bobbyboss.core.combat.DamageLimiter;
@@ -88,6 +90,10 @@ public final class Encounter implements Battlefield {
     private final Map<Fighter, Attack> eliteAttacks = new HashMap<>();
     private final Map<Variant, AttackSelector> eliteSelectors = new java.util.EnumMap<>(Variant.class);
     private int lastEliteStart;
+    private final Map<Fighter, Long> specialAt = new HashMap<>();
+    private final Map<Fighter, Long> jabAt = new HashMap<>();
+    private final Map<UUID, BossBar> statusBars = new HashMap<>();
+    private int openUntil;
     private final List<Effect> effects = new ArrayList<>();
     private final List<Effect> incoming = new ArrayList<>();
     private final Map<UUID, BossBar> bars = new HashMap<>();
@@ -405,6 +411,8 @@ public final class Encounter implements Battlefield {
         shownPhase = health.phase();
         surgeTicks = 0;
         attack = null;
+        if (team != null) teamEnded = age;
+        team = null;
         eliteAttacks.clear();
         clearEffects();
         enter(State.ENRAGING);
@@ -697,6 +705,7 @@ public final class Encounter implements Battlefield {
             }
         }
         if (recovery > 0) {
+            openUntil = age + 15; // keeps the status line from flickering between short windows
             recovery--;
             boss.face(to, 8);
             return; // the punish window: Bobby stands still
@@ -733,7 +742,10 @@ public final class Encounter implements Battlefield {
 
     private void approach(Location to, double distance) {
         if (distance <= 2.2 * boss.scale) {
-            boss.play(facing(to) ? Clip.IDLE : Clip.TURN);
+            // nothing ready and already close: circle his target instead of standing about
+            double side = (age / 80 % 2 == 0 ? 1 : -1) * settings.walkSpeed * .6;
+            boolean circled = facing(to) && boss.move(-boss.forwardZ() * side, boss.forwardX() * side, centre, radius());
+            boss.play(circled ? Clip.WALK : Clip.TURN);
             return;
         }
         boolean run = distance > 7 || health.phase() >= 5;
@@ -812,6 +824,7 @@ public final class Encounter implements Battlefield {
         selector.used(type, age);
         if (next == null) return false;
         attack = next;
+        signature(boss, type, speed);
         behindTicks = 0;
         return true;
     }
@@ -826,11 +839,19 @@ public final class Encounter implements Battlefield {
         }
     }
 
+    /** Gives an attack its own body motion and particle signature around whoever performs it. */
+    private void signature(Fighter f, AttackType type, float speed) {
+        Signature look = Signature.of(type);
+        f.flourish(look, speed);
+        effect(new Flair(vfx, look, f::position, f::yaw, f.scale, (int) (look.hit() / speed)));
+    }
+
     private void startSummon() {
         if (!elites.isEmpty()) return;
         attack = null;
         enter(State.SUMMONING);
         boss.play(Clip.SUMMON);
+        signature(boss, AttackType.SUMMON, 1f);
         warn("summon");
         announce("fight.elites-title", "fight.elites-sub", 60);
         vfx.sound(boss.position(), Sound.ENTITY_EVOKER_PREPARE_SUMMON, 3f, .6f);
@@ -916,13 +937,15 @@ public final class Encounter implements Battlefield {
                 team = null;
                 teamEnded = age;
                 elites.forEach(f -> {
-                    f.busy = 40;
+                    f.busy = 24;
                     f.play(Clip.IDLE);
                 });
             }
             return;
         }
-        for (Fighter f : elites) elite(f);
+        // whoever has waited longest chooses first, so no clone is ever starved of its turn
+        elites.stream().sorted(java.util.Comparator.comparingLong((Fighter f) -> specialAt.getOrDefault(f, -1L)))
+                .toList().forEach(this::elite);
     }
 
     private boolean teamDue() {
@@ -935,6 +958,7 @@ public final class Encounter implements Battlefield {
         team = TeamArsenal.create(type, this, elites, target, cfg.damage(), cfg.knockback(), cfg.range());
         lastTeam = type;
         eliteAttacks.clear();
+        elites.forEach(f -> signature(f, type, 1f));
         return true;
     }
 
@@ -945,7 +969,7 @@ public final class Encounter implements Battlefield {
         if (current != null) {
             if (current.tick()) {
                 eliteAttacks.remove(f);
-                f.busy = 40;
+                f.busy = 20;
                 f.play(Clip.IDLE);
             }
             return;
@@ -960,7 +984,8 @@ public final class Encounter implements Battlefield {
         double distance = flatDistance(at, p.getLocation());
         f.face(p.getLocation(), 10);
         // few elites wind up at once, and never two in the same moment, so warnings stay readable
-        if (eliteAttacks.size() < Scaling.eliteTokens(players()) && age - lastEliteStart >= 30
+        long specials = eliteAttacks.keySet().stream().filter(x -> age - jabAt.getOrDefault(x, -100L) > 28).count();
+        if (specials < Scaling.eliteTokens(players()) && age - lastEliteStart >= 14
                 && !(elites.size() > 1 && teamDue())) {
             AttackType type = selector(f.variant).choose(age, distance, AttackType.of(f.variant), false, false, false);
             Player victim = targets.get(random.nextInt(targets.size()));
@@ -968,6 +993,14 @@ public final class Encounter implements Battlefield {
                     ? victim : p)) {
                 return;
             }
+        }
+        // between specials every clone still bites whoever stands next to it
+        if (distance <= 2 + 1.2 * f.scale && age - jabAt.getOrDefault(f, -100L) >= 50
+                && !(elites.size() > 1 && teamDue())) {
+            jabAt.put(f, (long) age);
+            var bite = settings.attacks.get(AttackType.BLADE_DASH);
+            eliteAttacks.put(f, EliteArsenal.jab(this, f, bite.damage() * .6, bite.knockback()));
+            return;
         }
         if (f.variant == Variant.TRICKSTER && age % 60 == 0) blink(f, p);
         Location goal = f.variant == Variant.GUARDIAN
@@ -981,7 +1014,10 @@ public final class Encounter implements Battlefield {
                 return;
             }
         }
-        f.play(Clip.IDLE);
+        // waiting for its turn: prowl around the target instead of standing about
+        double side = (elites.indexOf(f) % 2 == 0 ? 1 : -1) * Math.min(.18, cfg.speed() * .6);
+        boolean moved = f.move(-f.forwardZ() * side, f.forwardX() * side, centre, radius());
+        f.play(moved ? Clip.WALK : Clip.IDLE);
     }
 
     private AttackSelector selector(Variant variant) {
@@ -995,7 +1031,9 @@ public final class Encounter implements Battlefield {
         selector(f.variant).used(type, age);
         if (next == null) return false;
         eliteAttacks.put(f, next);
+        signature(f, type, 1f);
         lastEliteStart = age;
+        specialAt.put(f, (long) age);
         return true;
     }
 
@@ -1113,6 +1151,8 @@ public final class Encounter implements Battlefield {
             Player p = Bukkit.getPlayer(e.getKey());
             if (p != null && audience.contains(p)) return false;
             if (p != null) p.hideBossBar(e.getValue());
+            BossBar line = statusBars.remove(e.getKey());
+            if (p != null && line != null) p.hideBossBar(line);
             return true;
         });
         String phase = state == State.INTRO ? "hud.intro" : state == State.DYING ? "hud.dying" : "name.phase." + health.phase();
@@ -1138,7 +1178,42 @@ public final class Encounter implements Battlefield {
             bar.name(name);
             bar.progress(health.fraction());
             bar.color(colour);
+            status(p);
         }
+    }
+
+    /** The line beneath the health bar: why he stands, or why hits do little or nothing. */
+    private void status(Player p) {
+        String key = null;
+        Object arg = "";
+        BossBar.Color colour = BossBar.Color.RED;
+        if (state == State.ENRAGING || (state == State.FIGHT && health.phase() > shownPhase)) {
+            key = "status.phase";
+        } else if (state == State.SUMMONING) {
+            key = "status.summon";
+            colour = BossBar.Color.PURPLE;
+        } else if (state == State.FIGHT && health.reduction() > 0) {
+            key = "status.elites";
+            arg = (int) Math.round(health.reduction() * 100);
+            colour = BossBar.Color.PURPLE;
+        } else if (state == State.STAGGERED || (state == State.FIGHT && (recovery > 0 || age < openUntil))) {
+            key = "status.vulnerable";
+            colour = BossBar.Color.GREEN;
+        }
+        BossBar line = statusBars.get(p.getUniqueId());
+        if (key == null) {
+            if (line != null) p.hideBossBar(line);
+            statusBars.remove(p.getUniqueId());
+            return;
+        }
+        var name = plugin.lang().get(p, key, arg);
+        if (line == null) {
+            line = BossBar.bossBar(name, 1f, colour, BossBar.Overlay.PROGRESS);
+            statusBars.put(p.getUniqueId(), line);
+            p.showBossBar(line);
+        }
+        line.name(name);
+        line.color(colour);
     }
 
     public boolean shows(Player p) {
@@ -1190,6 +1265,11 @@ public final class Encounter implements Battlefield {
             if (p != null) p.hideBossBar(bar);
         });
         bars.clear();
+        statusBars.forEach((id, bar) -> {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) p.hideBossBar(bar);
+        });
+        statusBars.clear();
         chunkTickets(false);
         state = State.DONE;
     }

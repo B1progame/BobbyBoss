@@ -304,3 +304,15 @@ cmd:
   no-player: "<red>Player not found."
   armor-given: "<green>Armor given to {0}."
   inventory-full: "<red>That inventory is full."
+status:
+  vulnerable: "<green><bold>Vulnerable - attack now!"
+  phase: "<red>Invulnerable - phase change"
+  summon: "<light_purple>His elite clones are arriving"
+  elites: "<light_purple>Protected by his elites ({0}%) - kill the clones"
+advancement:
+  fought:
+    title: "Against the Original"
+    description: "You fought in the battle that brought Bobby down"
+  slayer:
+    title: "Bobby Slayer"
+    description: "You were the one who bested Bobby"

@@ -3,6 +3,7 @@ package dev.bobbyboss.boss;
 import dev.bobbyboss.arena.Ground;
 import dev.bobbyboss.core.anim.AnimationController;
 import dev.bobbyboss.core.anim.Clip;
+import dev.bobbyboss.core.anim.Signature;
 import dev.bobbyboss.core.anim.Pose;
 import dev.bobbyboss.core.model.BossModel;
 import dev.bobbyboss.core.model.HorseModel;
@@ -123,6 +124,11 @@ public final class Fighter {
 
     public void play(Clip clip, float speed) {
         animation.play(clip, speed);
+    }
+
+    /** The body part of an attack's signature. */
+    public void flourish(Signature look, float speed) {
+        animation.flourish(look.flourish(), speed);
     }
 
     public void flinch() {

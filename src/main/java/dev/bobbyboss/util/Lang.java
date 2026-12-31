@@ -99,6 +99,10 @@ public final class Lang {
         return catalog.format(language(sender), key, args);
     }
 
+    public String raw(Language language, String key) {
+        return catalog.raw(language, key);
+    }
+
     public Component get(CommandSender sender, String key, Object... args) {
         Object[] safe = args.clone();
         for (int i = 0; i < safe.length; i++) {

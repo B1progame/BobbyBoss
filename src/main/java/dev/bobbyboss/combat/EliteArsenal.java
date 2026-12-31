@@ -43,6 +43,37 @@ public final class EliteArsenal {
         };
     }
 
+    /** The plain bite every clone has: a quick rear-up and stomp right in front of it. */
+    public static Attack jab(Battlefield field, Fighter self, double damage, double knockback) {
+        return new Attack(field, self, damage, knockback, 1f) {
+            @Override
+            protected boolean step() {
+                var vfx = field.vfx();
+                var front = self.position().add(self.forwardX() * 1.4 * self.scale, 0,
+                        self.forwardZ() * 1.4 * self.scale);
+                double reach = 1.6 + .8 * self.scale;
+                if (tick == 0) {
+                    self.play(Clip.SLAM, 2f);
+                    vfx.sound(self.position(), Sound.ENTITY_HORSE_ANGRY, 1.6f, 1.1f);
+                }
+                if (tick < 18 && tick % 4 == 0) vfx.ring(front, reach, Vfx.ORANGE);
+                if (tick == 18) {
+                    for (var p : field.targets()) {
+                        var at = p.getLocation();
+                        if (Math.hypot(at.getX() - front.getX(), at.getZ() - front.getZ()) <= reach
+                                && Math.abs(at.getY() - front.getY()) < 3) {
+                            field.hit(p, self, damage, self.position(), knockback);
+                        }
+                    }
+                    vfx.ring(front, reach, Vfx.DANGER);
+                    vfx.particle(org.bukkit.Particle.SWEEP_ATTACK, front.clone().add(0, 1, 0), 6, 1, 0);
+                    vfx.sound(front, Sound.ENTITY_GENERIC_EXPLODE, .8f, 1.5f);
+                }
+                return tick >= 28;
+            }
+        };
+    }
+
     private abstract static class EliteMove extends Move {
         EliteMove(AttackType type, Battlefield f, Fighter s, double d, double k, double r, float v) {
             super(type, f, s, d, k, r, v);

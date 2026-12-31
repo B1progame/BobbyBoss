@@ -148,8 +148,8 @@ class RaidTest {
         assertTrue(Scaling.cracks(60) <= 8);
         assertEquals(3, Scaling.dashes(1, 1));
         assertEquals(6, Scaling.dashes(20, 3));
-        assertEquals(1, Scaling.eliteTokens(4));
-        assertEquals(3, Scaling.eliteTokens(20));
+        assertEquals(2, Scaling.eliteTokens(4));
+        assertEquals(4, Scaling.eliteTokens(20));
         assertEquals(90, Scaling.eliteHealth(RAID, 90, 1));
         assertTrue(Scaling.eliteHealth(RAID, 90, 20) > 1500);
     }
