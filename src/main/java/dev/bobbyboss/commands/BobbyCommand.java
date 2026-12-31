@@ -19,7 +19,7 @@ import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 
 public final class BobbyCommand implements TabExecutor {
-    private static final List<String> PLAYER = List.of("status", "stats", "top", "hud", "language");
+    private static final List<String> PLAYER = List.of("status", "stats", "top", "hud", "language", "about");
     private static final List<String> ADMIN = List.of("spawn", "test", "despawn", "setkills", "addkills", "reset",
             "setarena", "reload", "cleanup", "attack", "phase", "model", "animation", "debug", "givearmor", "check");
 
@@ -61,6 +61,7 @@ public final class BobbyCommand implements TabExecutor {
             case "hud" -> player(sender, p -> send(p, "cmd.hud",
                     plugin.lang().plain(p, plugin.hud().toggle(p) ? "gui.on" : "gui.off").replaceAll("<[^>]+>", "")));
             case "language" -> player(sender, p -> language(p, args));
+            case "about" -> send(sender, "cmd.about");
             case "admin" -> admin(sender, args);
             default -> send(sender, "cmd.usage");
         }

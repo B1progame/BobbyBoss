@@ -410,7 +410,7 @@ public final class Encounter implements Battlefield {
         enter(State.ENRAGING);
         boss.play(Clip.ENRAGE);
         boss.skin(LOOKS[(shownPhase - 1) % LOOKS.length]);
-        if (settings.combatTexts) {
+        if (settings.phaseTitles) {
             for (Player p : audience()) {
                 plugin.lang().title(p, "fight.phase-title", "name.phase." + shownPhase, 40);
             }

@@ -178,6 +178,8 @@ visuals:
   # titles, attack names, hints and chat lines during a fight (boss bar, warnings on the floor and
   # sounds are always there)
   combat-texts: false
+  # the large "Phase" title when he changes phase (works with combat-texts off)
+  phase-titles: true
 
 # Geyser/Bedrock players (see docs/BEDROCK.md). Untested with a real Bedrock client.
 # stand-in: only they are shown a large brown horse with golden armour in place of the block model

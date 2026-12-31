@@ -55,7 +55,8 @@ public final class Menu implements Listener {
         ItemStack filler = item(Material.BROWN_STAINED_GLASS_PANE, Component.empty(), List.of());
         for (int i = 0; i < inv.getSize(); i++) inv.setItem(i, filler);
         inv.setItem(4, item(Material.WRITABLE_BOOK, lang.label(p, "gui.legend"), List.of(
-                lang.label(p, "gui.legend1"), lang.label(p, "gui.legend2"), lang.label(p, "gui.legend3"))));
+                lang.label(p, "gui.legend1"), lang.label(p, "gui.legend2"), lang.label(p, "gui.legend3"),
+                lang.label(p, "gui.credits"))));
         inv.setItem(11, item(Material.GOLD_BLOCK, lang.label(p, "gui.progress"),
                 List.of(lang.label(p, "gui.progress-line", state.kills, required))));
         inv.setItem(12, item(Material.IRON_SWORD, lang.label(p, "gui.personal"), List.of(lang.label(p,

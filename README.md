@@ -167,3 +167,6 @@ colours. They are **not** Minecraft screenshots.
   duplicating it (`givearmor` restores it).
 - Void rescue only works while the plugin is enabled and the horse's chunk is ticking.
 - Config changes do not alter a fight already running.
+
+## Credits
+Created by **B1progame**.

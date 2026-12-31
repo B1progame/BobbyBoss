@@ -93,6 +93,7 @@ public final class Settings {
     public final double safeFallBonus;
     public final boolean frostWalker;
     public final boolean combatTexts;
+    public final boolean phaseTitles;
     public final BedrockMode bedrockMode;
     public final List<String> bedrockNames;
     public final boolean hudDefault;
@@ -141,6 +142,7 @@ public final class Settings {
         timeoutSeconds = (int) num("encounter.empty-arena-timeout-seconds", 0, 0, 86_400);
         retrySeconds = (int) num("encounter.retry-seconds", 30, 5, 3600);
         combatTexts = bool("visuals.combat-texts", false);
+        phaseTitles = bool("visuals.phase-titles", true);
         bedrockMode = choice("bedrock.mode", BedrockMode.AUTO, BedrockMode.class);
         bedrockNames = strings("bedrock.players", List.of());
         quality = choice("visuals.quality", Quality.HIGH, Quality.class);
