@@ -47,6 +47,17 @@ public final class BossManager {
                 if (encounter != null) encounter.finish(Encounter.Outcome.ABORTED);
             }
         }
+        var progress = plugin.store().state();
+        if (encounter == null && progress.fight != null && ticks % 20 == 0) {
+            // forgotten only after a long stretch with nobody fighting him
+            if (++progress.fight.idleSeconds >= plugin.settings().graceSeconds) {
+                progress.fight = null;
+                plugin.store().saveNow();
+                plugin.getLogger().info("The unfinished fight was abandoned; the next one starts fresh.");
+            } else if (progress.fight.idleSeconds % 60 == 0) {
+                plugin.store().save();
+            }
+        }
         if (preview != null) {
             preview.tick();
             if (--previewTicks <= 0) clearPreview();
@@ -241,7 +252,10 @@ public final class BossManager {
             encounter.finish(Encounter.Outcome.DEFEATED);
             return;
         }
-        if (!encounter.test) plugin.store().state().status = EncounterStatus.PENDING;
+        if (!encounter.test) {
+            encounter.remember();
+            plugin.store().state().status = EncounterStatus.PENDING;
+        }
         encounter.dispose();
         encounter = null;
     }

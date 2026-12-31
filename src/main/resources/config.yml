@@ -2,7 +2,7 @@
 # /bobby admin reload applies changes. A running fight keeps the settings it started with.
 
 # Leave this alone: it lets updates replace outdated balance values (old file is kept as .v1.bak)
-config-version: 3
+config-version: 4
 
 # One shared total: every player's kills go into the same counter.
 # A kill counts when a player lands it on a horse of a listed colour that is not tamed.
@@ -28,7 +28,11 @@ arena:
   radius: 30
 
 encounter:
-  empty-arena-timeout-seconds: 90
+  # he leaves after this long with nobody in the arena; his health and phase are kept
+  empty-arena-timeout-seconds: 300
+  # an unfinished fight is forgotten after this long with nobody hitting him (server downtime
+  # does not count); the next one starts fresh
+  resume-grace-minutes: 30
   retry-seconds: 30
   # true = the counter starts again after a victory
   repeatable: true
@@ -40,6 +44,8 @@ difficulty:
   overrides:
     health: preset
     health-per-extra-player: preset
+    # extra health that grows with the square of the player count, up to 20 players
+    health-growth: preset
     max-damage-per-hit: preset
     max-damage-per-player-per-second: preset
     # fraction of max health healed per player Bobby kills, and the total limit

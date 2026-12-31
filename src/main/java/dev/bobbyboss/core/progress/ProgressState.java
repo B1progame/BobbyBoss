@@ -16,6 +16,8 @@ public final class ProgressState {
     public EncounterStatus status = EncounterStatus.COLLECTING;
     public String encounterId = UUID.randomUUID().toString();
     public UUID triggeredBy;
+    /** Null unless a real fight is under way or waiting to be resumed. */
+    public SavedFight fight;
     public final Map<UUID, Long> contributions = new HashMap<>();
     public final Map<UUID, String> names = new HashMap<>();
     public final Map<UUID, String> languages = new HashMap<>();
@@ -75,6 +77,7 @@ public final class ProgressState {
     public boolean completeEncounter(String encounter, List<UUID> winners, boolean repeatable) {
         if (!encounter.equals(encounterId) || !decideReward(encounter, winners)) return false;
         status = EncounterStatus.DEFEATED;
+        fight = null;
         if (repeatable) reset();
         return true;
     }
@@ -84,6 +87,7 @@ public final class ProgressState {
         status = EncounterStatus.COLLECTING;
         encounterId = UUID.randomUUID().toString();
         triggeredBy = null;
+        fight = null;
         contributions.clear();
         countedDeaths.clear();
     }
@@ -100,6 +104,7 @@ public final class ProgressState {
         m.put("status", status.name());
         m.put("encounter", encounterId);
         if (triggeredBy != null) m.put("triggered-by", triggeredBy.toString());
+        if (fight != null) m.put("fight", fight.toMap());
         m.put("contributions", keys(contributions));
         m.put("names", keys(names));
         m.put("languages", keys(languages));
@@ -131,6 +136,7 @@ public final class ProgressState {
         list(m.get("hud-hidden")).forEach(o -> s.hudHidden.add(UUID.fromString(o.toString())));
         list(m.get("notifications-off")).forEach(o -> s.notificationsOff.add(UUID.fromString(o.toString())));
         list(m.get("rewarded")).forEach(o -> s.rewarded.add(o.toString()));
+        if (m.get("fight") instanceof Map<?, ?> f) s.fight = SavedFight.fromMap(f);
         // An interrupted fight is queued again rather than lost.
         if (s.status == EncounterStatus.ACTIVE) s.status = EncounterStatus.PENDING;
         return s;

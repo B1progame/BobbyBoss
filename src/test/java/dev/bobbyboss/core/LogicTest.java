@@ -244,7 +244,7 @@ class LogicTest {
                 "progression.horse-colors", List.of("PINK"), "visuals.quality", "best",
                 "arena.radius", -5, "boss.scale", Double.NaN);
         Settings s = new Settings(raw::get, warnings::add);
-        assertEquals(4000, s.difficulty.health());
+        assertEquals(4500, s.difficulty.health());
         assertEquals(Set.of("BROWN"), s.eligibility.colors());
         assertEquals(7, s.thresholds.length);
         assertEquals(30, s.arenaRadius);

@@ -5,6 +5,8 @@ import dev.bobbyboss.core.config.Difficulty;
 /** How the fight grows with the number of participants. */
 public final class Scaling {
     public static final int MAX_COUNTED = 60;
+    /** The raid size the square term is tuned for. */
+    private static final int GROWTH_PLAYERS = 20;
 
     private Scaling() {
     }
@@ -14,7 +16,9 @@ public final class Scaling {
     }
 
     public static double health(Difficulty d, int players) {
-        return d.health() + d.healthPerPlayer() * (clamp(players) - 1);
+        int extra = clamp(players) - 1;
+        int curve = Math.min(extra, GROWTH_PLAYERS - 1);
+        return d.health() + d.healthPerPlayer() * extra + d.healthGrowth() * curve * curve;
     }
 
     public static double eliteHealth(Difficulty d, double base, int players) {

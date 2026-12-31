@@ -17,7 +17,7 @@ public final class ConfigLoader {
     private ConfigLoader() {
     }
 
-    public static final int VERSION = 3;
+    public static final int VERSION = 4;
     /** Choices that survive a migration; everything else takes the new defaults. */
     private static final List<String> KEPT = List.of("progression.required-kills", "progression.horse-colors",
             "progression.count-tamed-horses", "progression.worlds", "arena", "visuals", "hud", "debug");

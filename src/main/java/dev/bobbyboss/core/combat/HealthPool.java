@@ -80,6 +80,17 @@ public final class HealthPool {
         return healed;
     }
 
+    /** Puts a saved fight back: the same phase and fraction, whatever the pool size is now. */
+    public void restore(int savedPhase, double fraction, boolean elitesDefeated) {
+        forcePhase(savedPhase);
+        double floor = phase < phases() ? start(phase + 1) : 0;
+        health = Math.clamp(fraction * max, Math.min(max, floor + 1), start(phase));
+        if (phase == elitePhase && elitesDefeated) {
+            elitesAlive = 0;
+            advance();
+        }
+    }
+
     /** Admin testing only. */
     public void forcePhase(int target) {
         phase = Math.clamp(target, 1, phases());

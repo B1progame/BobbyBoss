@@ -32,6 +32,7 @@ import dev.bobbyboss.core.combat.Scaling;
 import dev.bobbyboss.core.config.Difficulty;
 import dev.bobbyboss.core.config.Settings;
 import dev.bobbyboss.core.model.Variant;
+import dev.bobbyboss.core.progress.SavedFight;
 import dev.bobbyboss.util.Tags;
 import dev.bobbyboss.vfx.Effect;
 import dev.bobbyboss.vfx.Vfx;
@@ -119,6 +120,8 @@ public final class Encounter implements Battlefield {
     private int lastHurt;
     private boolean antiAir;
     private final Ritual ritual;
+    private int surgedPhase;
+    private int surgeTicks;
 
     public Encounter(BobbyPlugin plugin, Location centre, String id, boolean test) {
         this.plugin = plugin;
@@ -383,6 +386,7 @@ public final class Encounter implements Battlefield {
 
     private void transition() {
         shownPhase = health.phase();
+        surgeTicks = 0;
         attack = null;
         eliteAttacks.clear();
         clearEffects();
@@ -488,6 +492,11 @@ public final class Encounter implements Battlefield {
             }
             elites();
             phases();
+            pace();
+            if (age % 100 == 0 && !test) {
+                remember();
+                plugin.store().save();
+            }
             empty();
         }
         if (state == State.DONE) return;
@@ -516,11 +525,87 @@ public final class Encounter implements Battlefield {
             targets().forEach(p -> counted.add(p.getUniqueId()));
             scaledFor = players();
             health = newPool(scaledFor);
+            resume();
             lastHurt = age;
             boss.place(centre);
             boss.reveal(1);
             boss.spawnHitbox();
             enter(State.FIGHT);
+        }
+    }
+
+    private SavedFight saved() {
+        return test ? null : plugin.store().state().fight;
+    }
+
+    /** Carries on where an interrupted real fight stopped. */
+    private void resume() {
+        SavedFight saved = saved();
+        if (saved == null) return;
+        // sized for who came back, but leaving most of the raid at home does not make it trivial
+        scaledFor = Math.max(scaledFor, (saved.participants + 1) / 2);
+        health = newPool(scaledFor);
+        health.restore(saved.phase, saved.fraction, saved.elitesDefeated);
+        healing.restore(saved.healed);
+        fightTicks = saved.seconds * 20;
+        damage.putAll(saved.damage);
+        shownPhase = health.phase();
+        if (health.fraction() < midpoint(shownPhase)) surgedPhase = shownPhase;
+        boss.skin(LOOKS[(shownPhase - 1) % LOOKS.length]);
+        announce("fight.resumed", null, 60);
+    }
+
+    /** Writes the real fight into the state; the caller decides how soon it reaches the disk. */
+    public void remember() {
+        if (test || state == State.INTRO || state == State.DYING || state == State.DONE) return;
+        var progress = plugin.store().state();
+        if (!id.equals(progress.encounterId)) return;
+        SavedFight f = progress.fight == null ? progress.fight = new SavedFight() : progress.fight;
+        f.fraction = health.fraction();
+        f.phase = health.phase();
+        f.elitesDefeated = health.phase() == PhasePlan.ELITE_PHASE && !health.summonPending() && elites.isEmpty()
+                && state != State.SUMMONING;
+        f.participants = players();
+        f.seconds = fightTicks / 20;
+        f.healed = healing.used();
+        if (age - lastHurt < 200) f.idleSeconds = 0;
+        f.damage.clear();
+        f.damage.putAll(damage);
+    }
+
+    private double midpoint(int phase) {
+        double[] t = settings.thresholds;
+        double high = phase <= 1 ? 1 : t[phase - 2];
+        double low = phase > t.length ? 0 : t[phase - 1];
+        return (high + low) / 2;
+    }
+
+    /** Halfway through each phase: a furious stretch, then a short opening to hit him. */
+    private void pace() {
+        if (state != State.FIGHT) return;
+        int phase = health.phase();
+        if (surgeTicks > 0 && --surgeTicks == 0) {
+            attack = null;
+            boss.play(Clip.STAGGER);
+            recovery = 160;
+            announce(null, "fight.breather", 50);
+        }
+        if (surgedPhase >= phase || phase == PhasePlan.ELITE_PHASE || health.fraction() > midpoint(phase)) return;
+        surgedPhase = phase;
+        surgeTicks = 500;
+        announce("fight.surge", null, 40);
+        vfx.sound(boss.position(), Sound.ENTITY_WARDEN_ANGRY, 4f, .6f);
+        // later phases call one clone back to help him
+        if (phase > PhasePlan.ELITE_PHASE && elites.isEmpty() && players() >= 4) {
+            Variant v = ELITES[random.nextInt(ELITES.length)];
+            var cfg = settings.elites.get(v);
+            Fighter f = new Fighter(plugin.tags(), v, eliteSpot(0), cfg.scale(),
+                    Math.min(1, settings.quality.detail), 70, false);
+            f.health = Scaling.eliteHealth(difficulty, cfg.health(), players());
+            f.busy = 30;
+            f.spawnHitbox();
+            elites.add(f);
+            EliteFx.arrive(this, f);
         }
     }
 
@@ -551,7 +636,7 @@ public final class Encounter implements Battlefield {
                 if (movement) {
                     recovery = 3;
                 } else {
-                    recovery = Math.max(6, (int) ((28 - 2 * phase) * difficulty.recoveryFactor()));
+                    recovery = Math.max(6, (int) ((28 - 2 * phase) * difficulty.recoveryFactor() * (surgeTicks > 0 ? .4 : 1)));
                     punish = Math.min(12, recovery); // always at least this long to hit back
                     sprintNext |= random.nextDouble() < difficulty.sprintChance();
                 }
@@ -988,6 +1073,8 @@ public final class Encounter implements Battlefield {
         elites.clear();
         ritual.remove();
         health.forcePhase(phase);
+        surgeTicks = 0;
+        surgedPhase = 0;
         clearEffects();
         boss.place(centre);
         boss.unstuck(centre, radius());
@@ -1024,6 +1111,7 @@ public final class Encounter implements Battlefield {
         if (state == State.DONE) return;
         // once he is falling he has been killed: no despawn, unload or shutdown brings him back
         if (state == State.DYING) outcome = Outcome.DEFEATED;
+        if (outcome == Outcome.ABORTED) remember();
         List<Player> audience = audience();
         Map<UUID, Double> dealt = new HashMap<>(damage);
         dispose();

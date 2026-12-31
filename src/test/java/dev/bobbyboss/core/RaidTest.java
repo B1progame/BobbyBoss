@@ -24,28 +24,61 @@ import org.junit.jupiter.api.Test;
 class RaidTest {
     private static final Difficulty RAID = Difficulty.Preset.RAID.values;
 
-    @Test
-    void twentyPlayersNeedAboutFifteenMinutes() {
-        double health = Scaling.health(RAID, 20);
-        assertEquals(72_400, health, 1e-9);
-        double regen = health * RAID.regenCombat();
-        double minutes = health / (20 * RAID.maxDps() * .4 - regen) / 60;
-        assertTrue(minutes > 12 && minutes < 18, "minutes " + minutes);
-        assertEquals(Scaling.health(RAID, 60), Scaling.health(RAID, 500));
+    /** Seconds to empty the pool when each player lands the damage cap for the given share of the time. */
+    private static double seconds(Difficulty d, int players, double uptime) {
+        double health = Scaling.health(d, players);
+        double net = players * d.maxDps() * uptime - health * d.regenCombat();
+        assertTrue(net > 0, players + " players cannot out-damage his regrowth");
+        double elites = Scaling.eliteHealth(d, 760, players) / (players * d.maxDps() * uptime);
+        return health / net + elites;
     }
 
     @Test
-    void soloIsLongButNeverImpossible() {
+    void twentyPlayersNeedAboutAnHour() {
+        assertEquals(297_670, Scaling.health(RAID, 20), 1e-9);
+        double minutes = seconds(RAID, 20, .4) / 60;
+        assertTrue(minutes > 55 && minutes < 65, "minutes " + minutes);
+        assertTrue(minutes < RAID.enrageSeconds() / 60.0, "the soft enrage must not arrive first");
+    }
+
+    @Test
+    void soloTakesAQuarterToATwentyMinutesAndEveryGroupCanWin() {
+        double solo = seconds(RAID, 1, .4) / 60;
+        assertTrue(solo > 15 && solo < 22, "solo " + solo);
         for (Difficulty.Preset preset : Difficulty.Preset.values()) {
             Difficulty d = preset.values;
-            double health = Scaling.health(d, 1);
-            // a careful solo player attacking 40 % of the time still out-damages combat regeneration
-            double net = d.maxDps() * .4 - health * d.regenCombat();
-            assertTrue(net > 1, preset + " net " + net);
-            assertTrue(health / net < 45 * 60, preset + " takes " + health / net);
+            for (int players = 1; players <= Scaling.MAX_COUNTED; players++) {
+                // the worst case: every player-kill heal is used up too
+                double s = seconds(d, players, .4) * (1 + d.healCap());
+                assertTrue(s < 100 * 60, preset + " " + players + " players: " + s / 60);
+            }
         }
-        double skilled = Scaling.health(RAID, 1) / (RAID.maxDps() * .6 - Scaling.health(RAID, 1) * RAID.regenCombat());
-        assertTrue(skilled >= 9 * 60, "a solo fight lasts about ten minutes even when played well: " + skilled);
+    }
+
+    @Test
+    void anUnfinishedFightSurvivesARestart() {
+        var state = new dev.bobbyboss.core.progress.ProgressState();
+        state.fight = new dev.bobbyboss.core.progress.SavedFight();
+        state.fight.phase = 6;
+        state.fight.fraction = .31;
+        state.fight.participants = 18;
+        UUID who = UUID.randomUUID();
+        state.fight.damage.put(who, 12_345.0);
+        var back = dev.bobbyboss.core.progress.ProgressState.fromMap(state.toMap()).fight;
+        assertEquals(6, back.phase);
+        assertEquals(.31, back.fraction, 1e-9);
+        assertEquals(18, back.participants);
+        assertEquals(12_345.0, back.damage.get(who));
+        HealthPool h = pool();
+        h.restore(back.phase, back.fraction, false);
+        assertEquals(6, h.phase());
+        assertEquals(.31, h.fraction(), 1e-6);
+        h.restore(4, .45, false);
+        assertTrue(h.summonPending(), "the clones come back");
+        h.restore(4, .45, true);
+        assertFalse(h.summonPending());
+        state.reset();
+        assertNull(state.fight);
     }
 
     @Test

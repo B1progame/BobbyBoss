@@ -65,6 +65,7 @@ public final class Settings {
     public final double arenaRadius;
     public final Arena arena;
     public final int timeoutSeconds;
+    public final int graceSeconds;
     public final int retrySeconds;
     public final Quality quality;
     public final double soundVolume;
@@ -125,7 +126,8 @@ public final class Settings {
         String world = str("arena.world", "");
         arena = world.isBlank() ? null : new Arena(world, num("arena.x", 0, -3e7, 3e7),
                 num("arena.y", 64, -2048, 2048), num("arena.z", 0, -3e7, 3e7));
-        timeoutSeconds = (int) num("encounter.empty-arena-timeout-seconds", 90, 10, 3600);
+        graceSeconds = 60 * (int) num("encounter.resume-grace-minutes", 30, 1, 10_000);
+        timeoutSeconds = (int) num("encounter.empty-arena-timeout-seconds", 300, 10, 3600);
         retrySeconds = (int) num("encounter.retry-seconds", 30, 5, 3600);
         quality = choice("visuals.quality", Quality.HIGH, Quality.class);
         soundVolume = num("visuals.sound-volume", 1.0, 0, 4);
@@ -261,6 +263,7 @@ public final class Settings {
         return new Difficulty(
                 override("health", d.health(), 20, 1_000_000),
                 override("health-per-extra-player", d.healthPerPlayer(), 0, 100_000),
+                override("health-growth", d.healthGrowth(), 0, 100_000),
                 override("max-damage-per-hit", d.maxHit(), 1, 100_000),
                 override("max-damage-per-player-per-second", d.maxDps(), 1, 100_000),
                 override("heal-per-player-kill", d.healPerKill(), 0, .5),
