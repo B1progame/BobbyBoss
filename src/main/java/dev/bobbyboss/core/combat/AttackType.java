@@ -1,5 +1,7 @@
 package dev.bobbyboss.core.combat;
 
+import dev.bobbyboss.core.model.Variant;
+
 /** Bobby's attacks with their default weight, cooldown (ticks), range band and earliest phase for the test command; PhasePlan says which phase uses what. */
 public enum AttackType {
     HOOF_SLAM(5, 140, 0, 11, 1),
@@ -36,7 +38,21 @@ public enum AttackType {
     EMBER_TRAIL(2, 360, 0, 40, 1),
     /** Anti-air and anti-pillar: only used when somebody is high up. */
     SKY_KICK(3, 70, 0, 40, 1),
-    SUMMON(0, 0, 0, 64, 2);
+    SUMMON(0, 0, 0, 64, 2),
+
+    /* elite clones only, three each */
+    BLADE_DASH(3, 200, 0, 18, 4),
+    WIND_CROSS(3, 180, 0, 20, 4),
+    REBOUND(3, 220, 3, 24, 4),
+    BOULDER(3, 140, 3, 24, 4),
+    QUAKE_PILLARS(3, 180, 0, 16, 4),
+    BELLY_FLOP(3, 240, 0, 16, 4),
+    SHIELD_DOME(3, 200, 0, 9, 4),
+    SHIELD_WALL(3, 260, 0, 13, 4),
+    TETHER(2, 400, 0, 40, 4),
+    DECOYS(3, 240, 0, 22, 4),
+    SWAP_STRIKE(3, 140, 0, 30, 4),
+    HOOF_TRAPS(3, 220, 0, 30, 4);
 
     public final int weight;
     public final int cooldown;
@@ -50,6 +66,25 @@ public enum AttackType {
         this.minRange = minRange;
         this.maxRange = maxRange;
         this.minPhase = minPhase;
+    }
+
+    /** The elite that owns this attack, or ORIGINAL for Bobby's own. */
+    public Variant owner() {
+        return switch (this) {
+            case BLADE_DASH, WIND_CROSS, REBOUND -> Variant.SWIFT;
+            case BOULDER, QUAKE_PILLARS, BELLY_FLOP -> Variant.HEAVY;
+            case SHIELD_DOME, SHIELD_WALL, TETHER -> Variant.GUARDIAN;
+            case DECOYS, SWAP_STRIKE, HOOF_TRAPS -> Variant.TRICKSTER;
+            default -> Variant.ORIGINAL;
+        };
+    }
+
+    public static java.util.Set<AttackType> of(Variant variant) {
+        var out = java.util.EnumSet.noneOf(AttackType.class);
+        for (AttackType t : values()) {
+            if (t.owner() == variant) out.add(t);
+        }
+        return out;
     }
 
     public String key() {

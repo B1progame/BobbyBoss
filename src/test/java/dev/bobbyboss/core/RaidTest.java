@@ -167,13 +167,36 @@ class RaidTest {
                 if (a != null) used.add(a);
             }
         }
-        Set<AttackType> expected = EnumSet.allOf(AttackType.class);
+        Set<AttackType> expected = AttackType.of(dev.bobbyboss.core.model.Variant.ORIGINAL);
         expected.remove(AttackType.SUMMON);
         expected.remove(AttackType.SKY_KICK);
         assertEquals(expected, used);
         assertTrue(expected.size() >= 30);
         assertEquals(AttackType.SKY_KICK,
                 s.choose(0, 5, PhasePlan.defaults(1), false, false, true), "anyone airborne gets kicked");
+    }
+
+    @Test
+    void everyEliteHasThreeAttacksOfItsOwn() {
+        Set<AttackType> seen = EnumSet.noneOf(AttackType.class);
+        for (var v : dev.bobbyboss.core.model.Variant.values()) {
+            if (v == dev.bobbyboss.core.model.Variant.ORIGINAL) continue;
+            Set<AttackType> own = AttackType.of(v);
+            assertTrue(own.size() >= 3, v + " " + own);
+            own.forEach(a -> assertTrue(seen.add(a), a + " is shared"));
+            for (int phase = 1; phase <= PhasePlan.PHASES; phase++) {
+                Set<AttackType> overlap = EnumSet.copyOf(own);
+                overlap.retainAll(PhasePlan.defaults(phase));
+                assertTrue(overlap.isEmpty(), "Bobby must not use " + overlap);
+            }
+            Set<AttackType> chosen = EnumSet.noneOf(AttackType.class);
+            AttackSelector s = new AttackSelector(t -> 0, new Random(5));
+            for (int i = 0; i < 500; i++) {
+                AttackType a = s.choose(0, 5, own, false, false, false);
+                if (a != null) chosen.add(a);
+            }
+            assertEquals(own, chosen);
+        }
     }
 
     @Test

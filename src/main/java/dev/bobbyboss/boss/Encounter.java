@@ -18,6 +18,8 @@ import dev.bobbyboss.combat.KickAttack;
 import dev.bobbyboss.combat.LeapAttack;
 import dev.bobbyboss.combat.SlamAttack;
 import dev.bobbyboss.combat.Waves;
+import dev.bobbyboss.combat.EliteArsenal;
+import dev.bobbyboss.combat.EliteFx;
 import dev.bobbyboss.core.anim.Clip;
 import dev.bobbyboss.core.combat.AttackSelector;
 import dev.bobbyboss.core.combat.AttackType;
@@ -81,6 +83,8 @@ public final class Encounter implements Battlefield {
     private final Fighter boss;
     private final List<Fighter> elites = new ArrayList<>();
     private final Map<Fighter, Attack> eliteAttacks = new HashMap<>();
+    private final Map<Variant, AttackSelector> eliteSelectors = new java.util.EnumMap<>(Variant.class);
+    private int lastEliteStart;
     private final List<Effect> effects = new ArrayList<>();
     private final List<Effect> incoming = new ArrayList<>();
     private final Map<UUID, BossBar> bars = new HashMap<>();
@@ -181,6 +185,11 @@ public final class Encounter implements Battlefield {
     @Override
     public double radius() {
         return settings.arenaRadius;
+    }
+
+    @Override
+    public Fighter boss() {
+        return boss;
     }
 
     @Override
@@ -648,6 +657,13 @@ public final class Encounter implements Battlefield {
 
     /** Also used by the admin command. */
     public boolean begin(AttackType type, Player target, float speed) {
+        if (type.owner() != Variant.ORIGINAL) { // elites act independently of him
+            if (state != State.FIGHT) return false;
+            for (Fighter f : elites) {
+                if (f.variant == type.owner() && target != null) return beginElite(f, type, target);
+            }
+            return false;
+        }
         if (state != State.FIGHT || (attack != null && !attack.movementOnly())) return false;
         if (type == AttackType.SUMMON) {
             startSummon();
@@ -733,6 +749,7 @@ public final class Encounter implements Battlefield {
             }
         }
         for (int i = 0; i < elites.size(); i++) {
+            if (stateTicks == 24 + i * 14) EliteFx.arrive(this, elites.get(i));
             float reveal = Math.clamp((stateTicks - 24 - i * 14) / 16f, 0, 1);
             elites.get(i).reveal(reveal);
         }
@@ -758,8 +775,7 @@ public final class Encounter implements Battlefield {
             if (f.health > 0) continue;
             Location at = f.position().add(0, f.scale, 0);
             vfx.particle(Particle.POOF, at, 30, .8, .1);
-            vfx.cloud(Vfx.GOLD, at, 40, 1);
-            vfx.sound(at, Sound.ENTITY_HORSE_DEATH, 1.5f, 1.2f);
+            EliteFx.death(this, f);
             eliteAttacks.remove(f);
             f.remove();
             it.remove();
@@ -774,12 +790,12 @@ public final class Encounter implements Battlefield {
 
     private void elite(Fighter f) {
         var cfg = settings.elites.get(f.variant);
-        if (f.variant == Variant.GUARDIAN && age % 4 == 0) link(f);
+        if (age % 5 == 0) EliteFx.aura(this, f, age);
         Attack current = eliteAttacks.get(f);
         if (current != null) {
             if (current.tick()) {
                 eliteAttacks.remove(f);
-                f.busy = 50;
+                f.busy = 40;
                 f.play(Clip.IDLE);
             }
             return;
@@ -793,24 +809,14 @@ public final class Encounter implements Battlefield {
                 .orElseThrow();
         double distance = flatDistance(at, p.getLocation());
         f.face(p.getLocation(), 10);
-        // few elites wind up at once so warnings stay readable
-        boolean token = eliteAttacks.size() < Scaling.eliteTokens(players()) && age % 10 == 0;
-        Attack next = null;
-        if (token) {
-            next = switch (f.variant) {
-                case SWIFT -> distance > 3 && distance < 18
-                        ? new ChargeAttack(this, f, p, cfg.damage(), .8, 12, .9, 20, false, 1.3f) : null;
-                case HEAVY -> distance < 6 ? new SlamAttack(this, f, cfg.damage(), .8, 6, 30, 1f) : null;
-                case GUARDIAN -> distance < 5 ? new KickAttack(this, f, cfg.damage(), 1.2, 5, 1f) : null;
-                case TRICKSTER -> distance < 14 && distance > 3
-                        ? new ChargeAttack(this, f, p, cfg.damage(), .6, 9, .8, 15, false, 1.2f) : null;
-                default -> null;
-            };
-        }
-        if (next instanceof KickAttack) f.face(at.clone().add(at.toVector().subtract(p.getLocation().toVector())), 180);
-        if (next != null) {
-            eliteAttacks.put(f, next);
-            return;
+        // few elites wind up at once, and never two in the same moment, so warnings stay readable
+        if (eliteAttacks.size() < Scaling.eliteTokens(players()) && age - lastEliteStart >= 30) {
+            AttackType type = selector(f.variant).choose(age, distance, AttackType.of(f.variant), false, false, false);
+            Player victim = targets.get(random.nextInt(targets.size()));
+            if (type != null && beginElite(f, type, flatDistance(at, victim.getLocation()) <= type.maxRange
+                    ? victim : p)) {
+                return;
+            }
         }
         if (f.variant == Variant.TRICKSTER && age % 60 == 0) blink(f, p);
         Location goal = f.variant == Variant.GUARDIAN
@@ -827,12 +833,23 @@ public final class Encounter implements Battlefield {
         f.play(Clip.IDLE);
     }
 
-    private void link(Fighter guardian) {
-        Location a = guardian.position().add(0, 1.5 * guardian.scale, 0);
-        Vector step = boss.position().add(0, 1.5 * boss.scale, 0).toVector().subtract(a.toVector());
-        int points = (int) Math.max(4, step.length() * 1.5);
-        step.multiply(1.0 / points);
-        for (int i = 0; i < points; i++) vfx.cloud(Vfx.GOLD, a.add(step), 1, 0);
+    private AttackSelector selector(Variant variant) {
+        return eliteSelectors.computeIfAbsent(variant, v -> new AttackSelector(
+                t -> (int) (settings.attacks.get(t).cooldownTicks() * difficulty.cooldownFactor()), random));
+    }
+
+    private boolean beginElite(Fighter f, AttackType type, Player target) {
+        var cfg = settings.attacks.get(type);
+        Attack next = EliteArsenal.create(type, this, f, target, cfg.damage(), cfg.knockback(), cfg.range(), 1f);
+        selector(f.variant).used(type, age);
+        if (next == null) return false;
+        eliteAttacks.put(f, next);
+        lastEliteStart = age;
+        return true;
+    }
+
+    public boolean alive(Variant variant) {
+        return elites.stream().anyMatch(f -> f.variant == variant);
     }
 
     /** The trickster jumps beside its target, leaving a short-lived glass afterimage. */

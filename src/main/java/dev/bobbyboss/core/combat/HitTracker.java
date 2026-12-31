@@ -8,6 +8,11 @@ import java.util.UUID;
 public final class HitTracker {
     private final Set<UUID> hit = new HashSet<>();
 
+    /** Lets a sweeping attack hit again on its next pass. */
+    public void clear() {
+        hit.clear();
+    }
+
     public boolean first(UUID player) {
         return hit.add(player);
     }

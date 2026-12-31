@@ -35,7 +35,7 @@ public final class Settings {
         }
     }
 
-    public record Elite(double health, double scale, double speed, double damage) {
+    public record Elite(double health, double scale, double speed) {
     }
 
     public record Attack(double damage, double range, int cooldownTicks, double knockback) {
@@ -163,10 +163,22 @@ public final class Settings {
         attack(AttackType.CROWN_RAIN, 8, 2, 0.5);
         attack(AttackType.EMBER_TRAIL, 6, 2, 0.2);
         attack(AttackType.SKY_KICK, 12, 40, 1.4);
-        elite(Variant.SWIFT, 45, 1.15, .42, 5);
-        elite(Variant.HEAVY, 90, 1.6, .18, 7);
-        elite(Variant.GUARDIAN, 70, 1.4, .2, 5);
-        elite(Variant.TRICKSTER, 55, 1.25, .34, 5);
+        attack(AttackType.BLADE_DASH, 7, 10, 1.0);
+        attack(AttackType.WIND_CROSS, 7, 10, 1.2);
+        attack(AttackType.REBOUND, 8, 9, 1.4);
+        attack(AttackType.BOULDER, 10, 3, 1.4);
+        attack(AttackType.QUAKE_PILLARS, 8, 14, 1.0);
+        attack(AttackType.BELLY_FLOP, 10, 10, 1.3);
+        attack(AttackType.SHIELD_DOME, 9, 6.5, 1.8);
+        attack(AttackType.SHIELD_WALL, 7, 9, 1.3);
+        attack(AttackType.TETHER, 7, 5, .8);
+        attack(AttackType.DECOYS, 8, 8, 1.1);
+        attack(AttackType.SWAP_STRIKE, 9, 3, 1.2);
+        attack(AttackType.HOOF_TRAPS, 8, 2, .8);
+        elite(Variant.SWIFT, 140, 1.15, .42);
+        elite(Variant.HEAVY, 260, 1.6, .18);
+        elite(Variant.GUARDIAN, 200, 1.4, .2);
+        elite(Variant.TRICKSTER, 160, 1.25, .34);
         rewardPolicy = choice("reward.distribution", RewardPolicy.TOP_DAMAGE, RewardPolicy.class);
         rewardExperience = (int) num("reward.experience", 0, 0, 100_000);
         List<RewardItem> items = new ArrayList<>();
@@ -222,7 +234,7 @@ public final class Settings {
                 PhasePlan.defaults(phase).stream().map(AttackType::key).toList())) {
             try {
                 AttackType type = AttackType.valueOf(name.trim().toUpperCase(Locale.ROOT));
-                if (type != AttackType.SUMMON) out.add(type);
+                if (type != AttackType.SUMMON && type.owner() == Variant.ORIGINAL) out.add(type);
             } catch (IllegalArgumentException e) {
                 warn.accept("phases.attacks." + phase + ": unknown attack " + name);
             }
@@ -265,10 +277,10 @@ public final class Settings {
                 num(p + "knockback", knockback, 0, 5)));
     }
 
-    private void elite(Variant v, double health, double scale, double speed, double damage) {
+    private void elite(Variant v, double health, double scale, double speed) {
         String p = "elites." + v.name().toLowerCase(Locale.ROOT) + ".";
         elites.put(v, new Elite(num(p + "health", health, 1, 10_000), num(p + "scale", scale, .5, 3),
-                num(p + "speed", speed, .02, 1), num(p + "damage", damage, 0, 200)));
+                num(p + "speed", speed, .02, 1)));
     }
 
     private double num(String path, double def, double min, double max) {

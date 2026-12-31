@@ -231,6 +231,10 @@ public final class BobbyCommand implements TabExecutor {
             send(sender, "cmd.unknown", value);
             return;
         }
+        if (type.owner() != dev.bobbyboss.core.model.Variant.ORIGINAL && !fight.alive(type.owner())) {
+            send(sender, "cmd.attack-noelite");
+            return;
+        }
         Player target = sender instanceof Player p ? p : fight.targets().stream().findFirst().orElse(null);
         if (target != null && fight.begin(type, target, 1f)) send(sender, "cmd.attack-queued", type.key());
         else send(sender, "cmd.attack-busy");

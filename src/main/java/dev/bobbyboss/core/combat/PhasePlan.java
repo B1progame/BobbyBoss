@@ -29,7 +29,7 @@ public final class PhasePlan {
             case 7 -> EnumSet.of(WALL_WAVE, CROWN_RAIN, METEORS, RINGS, STAMPEDE, SPIKES, MAGNET, CHECKERBOARD,
                     ORBS, BITE, TRIPLE_STOMP);
             default -> {
-                Set<AttackType> all = EnumSet.allOf(AttackType.class);
+                Set<AttackType> all = AttackType.of(dev.bobbyboss.core.model.Variant.ORIGINAL);
                 all.remove(SUMMON);
                 all.remove(SKY_KICK);
                 yield all;

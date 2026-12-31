@@ -22,6 +22,9 @@ public interface Battlefield {
 
     Location centre();
 
+    /** The original, for attacks that act together with him. */
+    Fighter boss();
+
     double radius();
 
     void effect(Effect effect);

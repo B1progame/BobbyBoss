@@ -112,12 +112,25 @@ attacks:
   crown_rain: {damage: 8, range: 2, cooldown-seconds: 17, knockback: 0.5}
   ember_trail: {damage: 6, range: 2, cooldown-seconds: 18, knockback: 0.2}
   sky_kick: {damage: 12, range: 40, cooldown-seconds: 3.5, knockback: 1.4}
+  # elite clones: three attacks of their own each
+  blade_dash: {damage: 7, range: 10, cooldown-seconds: 10, knockback: 1.0}
+  wind_cross: {damage: 7, range: 10, cooldown-seconds: 9, knockback: 1.2}
+  rebound: {damage: 8, range: 9, cooldown-seconds: 11, knockback: 1.4}
+  boulder: {damage: 10, range: 3, cooldown-seconds: 7, knockback: 1.4}
+  quake_pillars: {damage: 8, range: 14, cooldown-seconds: 9, knockback: 1.0}
+  belly_flop: {damage: 10, range: 10, cooldown-seconds: 12, knockback: 1.3}
+  shield_dome: {damage: 9, range: 6.5, cooldown-seconds: 10, knockback: 1.8}
+  shield_wall: {damage: 7, range: 9, cooldown-seconds: 13, knockback: 1.3}
+  tether: {damage: 7, range: 5, cooldown-seconds: 20, knockback: 0.8}
+  decoys: {damage: 8, range: 8, cooldown-seconds: 12, knockback: 1.1}
+  swap_strike: {damage: 9, range: 3, cooldown-seconds: 7, knockback: 1.2}
+  hoof_traps: {damage: 8, range: 2, cooldown-seconds: 11, knockback: 0.8}
 
 elites:
-  swift: {health: 45, scale: 1.15, speed: 0.42, damage: 5}
-  heavy: {health: 90, scale: 1.6, speed: 0.18, damage: 7}
-  guardian: {health: 70, scale: 1.4, speed: 0.2, damage: 5}
-  trickster: {health: 55, scale: 1.25, speed: 0.34, damage: 5}
+  swift: {health: 140, scale: 1.15, speed: 0.42}
+  heavy: {health: 260, scale: 1.6, speed: 0.18}
+  guardian: {health: 200, scale: 1.4, speed: 0.2}
+  trickster: {health: 160, scale: 1.25, speed: 0.34}
 
 visuals:
   # LOW, MEDIUM, HIGH, ULTRA. Changes cosmetics only, never damage timing.
