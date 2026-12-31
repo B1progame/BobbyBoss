@@ -25,25 +25,56 @@ public final class Ground {
         return Double.NaN;
     }
 
+    /** What is taller than this above the feet is in the way; anything lower is stepped onto. */
+    private static final double STEP = 1.05;
+
     /** No solid or liquid block inside the box above the feet. */
     public static boolean clear(World world, double x, double y, double z, double radius, double height) {
+        return clear(world, x, y, z, radius, STEP, height);
+    }
+
+    private static boolean clear(World world, double x, double y, double z, double radius, double from, double to) {
         for (int bx = (int) Math.floor(x - radius); bx <= (int) Math.floor(x + radius); bx++) {
             for (int bz = (int) Math.floor(z - radius); bz <= (int) Math.floor(z + radius); bz++) {
                 if (!world.isChunkLoaded(bx >> 4, bz >> 4)) return false;
-                for (int by = (int) Math.floor(y + 1.05); by <= (int) Math.floor(y + height); by++) {
+                // one row below the feet too: fences and walls reach half a block above their own cell
+                for (int by = (int) Math.floor(y + .05); by <= (int) Math.floor(y + to); by++) {
                     Block b = world.getBlockAt(bx, by, bz);
-                    if (b.getType().isSolid() || b.isLiquid()) return false;
+                    if (b.isLiquid() && by >= Math.floor(y + from)) return false;
+                    if (b.getType().isSolid()) {
+                        var box = b.getBoundingBox();
+                        if (box.getMaxY() > y + from && box.getMinY() < y + to) return false;
+                    }
                 }
             }
         }
         return true;
     }
 
-    /** Room for the whole body of a horse of this scale, standing on something. */
+    /** Room for the legs and trunk of a horse of this scale, standing on something. */
     public static boolean fits(World world, double x, double y, double z, double scale) {
         double floor = height(world, x, z, y);
         return !Double.isNaN(floor) && floor <= y + .6 && floor >= y - 1.3
                 && clear(world, x, y, z, .6 * scale, 1.7 * scale);
+    }
+
+    /** Where the drawn model sticks out past the trunk: {ahead, radius, from, to} at scale 2.2. */
+    private static final double[][] OVERHANG = {
+            {0, .9, STEP, 3.4}, {1.35, .6, STEP, 3.0}, {2.2, .5, 2.3, 4.5}, {3.0, .35, 2.5, 4.2},
+            {-1.7, .6, STEP, 2.9}};
+
+    /** Room for everything the player sees, head and tail included, facing the given way. */
+    public static boolean fitsModel(World world, double x, double y, double z, double scale, double forwardX,
+                                    double forwardZ) {
+        if (!fits(world, x, y, z, scale)) return false;
+        double f = scale / 2.2;
+        for (double[] p : OVERHANG) {
+            if (!clear(world, x + forwardX * p[0] * f, y, z + forwardZ * p[0] * f, p[1] * f,
+                    Math.max(STEP, p[2] * f), p[3] * f)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** A flat, open, outdoor spot of the given footprint, or null. */

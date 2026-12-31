@@ -207,7 +207,7 @@ final class Gauntlet {
                     vfx.spiral(spot, range * .6, 5, tick, Vfx.GOLD);
                 }
                 for (int i = 0; i < 30; i++) {
-                    Location p = field.centre().add(random(-18, 18), .2, random(-18, 18));
+                    Location p = field.centre().add(random(-field.radius() * .75, field.radius() * .75), .2, random(-field.radius() * .75, field.radius() * .75));
                     if (spots.stream().noneMatch(s -> Zone.flat(s, p) < range)) {
                         vfx.cloud(tick > 50 ? Vfx.DANGER : Vfx.ORANGE, p, 2, .2);
                     }

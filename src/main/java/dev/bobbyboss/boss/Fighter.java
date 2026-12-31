@@ -24,7 +24,9 @@ public final class Fighter {
     public final Variant variant;
     public final double scale;
     private final Tags tags;
-    private final Rig rig;
+    private Rig rig;
+    private org.bukkit.Material accent;
+    private final BossModel model;
     private final AnimationController animation = new AnimationController();
     private final Location position;
     private Horse body;
@@ -45,6 +47,7 @@ public final class Fighter {
         this.position = at.clone();
         this.yaw = at.getYaw();
         BossModel model = HorseModel.create(variant).reduced(detail, budget);
+        this.model = model;
         this.rig = new Rig(tags, position, model, (float) scale, null);
         if (hittable) spawnHitbox();
     }
@@ -53,6 +56,7 @@ public final class Fighter {
         removeHitbox();
         body = position.getWorld().spawn(position, Horse.class, CreatureSpawnEvent.SpawnReason.CUSTOM, h -> {
             tags.mark(h);
+            h.customName(net.kyori.adventure.text.Component.text("Bobby")); // for death messages
             h.setAdult();
             h.setInvisible(true);
             h.setSilent(true);
@@ -154,24 +158,57 @@ public final class Fighter {
         double y = Ground.height(position.getWorld(), x, z, position.getY());
         if (Double.isNaN(y) || y < position.getY() - 3) return false;
         if (!Ground.clear(position.getWorld(), x, y, z, .6 * scale, 1.7 * scale)) return false;
+        // never walk the head or tail into something; once overlapping, still allow backing out
+        if (!Ground.fitsModel(position.getWorld(), x, y, z, scale, forwardX(), forwardZ())
+                && Ground.fitsModel(position.getWorld(), position.getX(), position.getY(), position.getZ(), scale,
+                forwardX(), forwardZ())) {
+            return false;
+        }
         position.set(x, y, z);
         return true;
     }
 
-    /**
-     * If blocks overlap the body, or he is stranded well above the arena floor, moves to the nearest
-     * free spot: at floor level first, on top of things only if there is nothing else.
-     */
-    public boolean unstuck(Location centre, double leash) {
-        var world = position.getWorld();
-        boolean stranded = position.getY() > centre.getY() + 3.5;
-        if (!stranded && Ground.fits(world, position.getX(), position.getY(), position.getZ(), scale)) return false;
-        if (moveToFree(centre, leash, centre.getY(), 0)) return true;
-        return !Ground.fits(world, position.getX(), position.getY(), position.getZ(), scale)
-                && moveToFree(centre, leash, position.getY(), 12);
+    /** Turning in place can swing the head or tail into something: shuffle away from it. */
+    public void ease(Location centre, double leash) {
+        double x = position.getX();
+        double y = position.getY();
+        double z = position.getZ();
+        double floor = Ground.height(position.getWorld(), x, z, y);
+        if (Double.isNaN(floor) || Math.abs(floor - y) > .1 || roomFor(x, y, z, true)) return; // airborne or fine
+        for (double r = .3; r <= 1.5; r += .4) {
+            for (int i = 0; i < 8; i++) {
+                double nx = x + Math.cos(i * Math.PI / 4) * r;
+                double nz = z + Math.sin(i * Math.PI / 4) * r;
+                double ny = Ground.height(position.getWorld(), nx, nz, y);
+                if (!Double.isNaN(ny) && Math.abs(ny - y) <= .6 && Math.hypot(nx - centre.getX(), nz - centre.getZ()) <= leash
+                        && roomFor(nx, ny, nz, true)) {
+                    position.set(nx, ny, nz);
+                    return;
+                }
+            }
+        }
     }
 
-    private boolean moveToFree(Location centre, double leash, double level, int climb) {
+    private boolean roomFor(double x, double y, double z, boolean wholeModel) {
+        return wholeModel ? Ground.fitsModel(position.getWorld(), x, y, z, scale, forwardX(), forwardZ())
+                : Ground.fits(position.getWorld(), x, y, z, scale);
+    }
+
+    /**
+     * If blocks overlap anything that is drawn, or he is stranded well above the arena floor, moves to
+     * the nearest spot with room for the whole model: at floor level first. In a place too tight for
+     * that, room for legs and trunk has to do.
+     */
+    public boolean unstuck(Location centre, double leash) {
+        boolean stranded = position.getY() > centre.getY() + 3.5;
+        if (!stranded && roomFor(position.getX(), position.getY(), position.getZ(), true)) return false;
+        if (moveToFree(centre, leash, centre.getY(), 0, true)) return true;
+        if (!stranded && roomFor(position.getX(), position.getY(), position.getZ(), false)) return false;
+        return moveToFree(centre, leash, centre.getY(), 0, false)
+                || moveToFree(centre, leash, position.getY(), 12, false);
+    }
+
+    private boolean moveToFree(Location centre, double leash, double level, int climb, boolean wholeModel) {
         var world = position.getWorld();
         double px = position.getX();
         double pz = position.getZ();
@@ -184,7 +221,7 @@ public final class Fighter {
                 if (Math.hypot(x - centre.getX(), z - centre.getZ()) > leash) continue;
                 for (int up = 0; up <= climb; up++) {
                     double y = Ground.height(world, x, z, level + up);
-                    if (!Double.isNaN(y) && Ground.fits(world, x, y, z, scale)) {
+                    if (!Double.isNaN(y) && roomFor(x, y, z, wholeModel)) {
                         position.set(x, y, z);
                         return true;
                     }
@@ -194,8 +231,26 @@ public final class Fighter {
         return false;
     }
 
+    /** World positions of the two pupils in the current pose. */
+    public Location[] eyes() {
+        var matrices = model.pose(pose, true);
+        var base = new org.joml.Matrix4f().rotateY((float) Math.toRadians(-yaw)).scale((float) (scale / 16));
+        Location[] out = new Location[2];
+        int n = 0;
+        for (int i = 0; i < model.cubes().size() && n < 2; i++) {
+            var cube = model.cubes().get(i);
+            if (!cube.material().equals("WHITE_CONCRETE") || model.bones().get(cube.bone()).parent() < 0
+                    || !model.bones().get(cube.bone()).name().equals("head") || cube.sx() > .5f) continue;
+            var v = new org.joml.Matrix4f(base).mul(matrices[i]).transformPosition(new org.joml.Vector3f(.5f, .5f, .5f));
+            out[n++] = position.clone().add(v.x, v.y, v.z);
+        }
+        while (n < 2) out[n++] = headSpot().add(0, scale * .5, 0);
+        return out;
+    }
+
     /** Recolours the armour trim, which marks the phase. */
     public void skin(org.bukkit.Material material) {
+        accent = material;
         rig.skin(material);
     }
 
@@ -224,6 +279,16 @@ public final class Fighter {
 
     public boolean modelLost() {
         return !rig.intact();
+    }
+
+    /** Puts back whatever of his entities something else removed. */
+    public void restore() {
+        if (body != null && (body.isDead() || !body.isValid() || head == null || !head.isValid())) spawnHitbox();
+        if (!rig.intact()) {
+            rig.remove();
+            rig = new Rig(tags, position, model, (float) scale, null);
+            if (accent != null) rig.skin(accent);
+        }
     }
 
     public void removeHitbox() {

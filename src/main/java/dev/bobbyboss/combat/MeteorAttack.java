@@ -48,7 +48,7 @@ public final class MeteorAttack extends Attack {
                 spot = targets.get(i).getLocation();
             } else {
                 double a = random.nextDouble() * Math.PI * 2;
-                double d = 4 + random.nextDouble() * Math.min(12, field.radius() - 4);
+                double d = 4 + random.nextDouble() * Math.min(30, field.radius() - 4);
                 spot = self.position().add(Math.cos(a) * d, 0, Math.sin(a) * d);
             }
             double y = Ground.height(spot.getWorld(), spot.getX(), spot.getZ(), spot.getY());

@@ -236,6 +236,7 @@ public final class BobbyCommand implements TabExecutor {
             return;
         }
         Player target = sender instanceof Player p ? p : fight.targets().stream().findFirst().orElse(null);
+        if (target != null) fight.aim(target, type);
         if (target != null && fight.begin(type, target, 1f)) send(sender, "cmd.attack-queued", type.key());
         else send(sender, "cmd.attack-busy");
     }

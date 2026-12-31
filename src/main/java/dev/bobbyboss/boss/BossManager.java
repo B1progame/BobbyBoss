@@ -48,7 +48,7 @@ public final class BossManager {
             }
         }
         var progress = plugin.store().state();
-        if (encounter == null && progress.fight != null && ticks % 20 == 0) {
+        if (encounter == null && progress.fight != null && plugin.settings().graceSeconds > 0 && ticks % 20 == 0) {
             // forgotten only after a long stretch with nobody fighting him
             if (++progress.fight.idleSeconds >= plugin.settings().graceSeconds) {
                 progress.fight = null;
@@ -157,7 +157,7 @@ public final class BossManager {
         if (encounter == ended) encounter = null;
         ProgressState state = plugin.store().state();
         if (outcome == Encounter.Outcome.DEFEATED) {
-            if (!disabling) { // no tasks may be scheduled while the plugin is disabling
+            if (!disabling && plugin.settings().combatTexts) { // no tasks may be scheduled while the plugin is disabling
                 Bukkit.getScheduler().runTaskLater(plugin, () -> audience.stream().filter(Player::isOnline)
                         .forEach(p -> plugin.lang().send(p, "chat.final-question")), 60);
             }

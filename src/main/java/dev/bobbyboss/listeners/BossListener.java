@@ -68,6 +68,24 @@ public final class BossListener implements Listener {
         if (dealt > cap) event.setDamage(event.getDamage() * cap / dealt);
     }
 
+    private long complained;
+
+    /** Another plugin cancelling his hits looks like broken attacks, so tell the people who can fix it. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onCancelled(EntityDamageEvent event) {
+        if (!event.isCancelled() || !(event.getEntity() instanceof Player victim)
+                || !(event instanceof EntityDamageByEntityEvent blow) || !owned(blow.getDamager())
+                || System.currentTimeMillis() - complained < 60_000) {
+            return;
+        }
+        complained = System.currentTimeMillis();
+        plugin.getLogger().warning("Bobby's hit on " + victim.getName() + " was cancelled by another plugin "
+                + "(region protection, god mode, team protection...).");
+        for (Player p : plugin.getServer().getOnlinePlayers()) {
+            if (p.equals(victim) || p.hasPermission("bobby.admin")) plugin.lang().send(p, "fight.cancelled", victim.getName());
+        }
+    }
+
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPlayerDeath(PlayerDeathEvent event) {
         Encounter encounter = plugin.bosses().encounter();

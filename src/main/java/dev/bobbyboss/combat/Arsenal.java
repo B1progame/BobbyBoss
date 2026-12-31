@@ -51,6 +51,9 @@ public final class Arsenal {
             case CROWN_RAIN -> new CrownRain(f, s, dmg, kb, range, speed);
             case EMBER_TRAIL -> new EmberTrail(f, s, dmg, kb, range, speed);
             case SKY_KICK -> new SkyKick(f, s, dmg, kb, range, speed);
+            case GOLD_BOLTS, SEEKERS, LASER_BURST, SHOE_VOLLEY, SNIPE, CROSSFIRE ->
+                    Volleys.create(type, f, s, dmg, kb, range, speed);
+            case LASER_EYES -> new LaserEyes(f, s, target, dmg, kb, range, speed);
             default -> Gauntlet.create(type, f, s, dmg, kb, range, speed);
         };
     }
@@ -742,13 +745,13 @@ public final class Arsenal {
         }
 
         private double radius(int t) {
-            return 4 + (range - 4) * (.5 - .5 * Math.cos(t * Math.PI / 45));
+            return 4 + (range - 4) * (.5 - .5 * Math.cos(t * Math.PI / 75));
         }
 
         protected boolean step() {
             Vfx vfx = field.vfx();
             Location at = self.position();
-            int count = 6;
+            int count = (int) Math.clamp(range / 2, 6, 14);
             if (tick == 0) {
                 cast(Clip.SPIN, Sound.BLOCK_AMETHYST_BLOCK_CHIME);
                 for (int i = 0; i < count; i++) {
@@ -843,7 +846,7 @@ public final class Arsenal {
                 int count = Math.clamp(5 + players() / 2, 5, 14);
                 for (int i = 0; i < count; i++) {
                     Location spot = floor(i < Math.min(3, targets.size()) ? targets.get(i).getLocation()
-                            : self.position().add(random(-18, 18), 0, random(-18, 18)));
+                            : self.position().add(random(-field.radius() * .75, field.radius() * .75), 0, random(-field.radius() * .75, field.radius() * .75)));
                     zone(spot, 0, range, 22, shower, null);
                     prop(spot, Material.GOLD_BLOCK, 24, t -> Prop.box(0, Math.max(0, 16 - t * .75), 0, .35, 1.4, .35,
                             t * .4, 0));
@@ -911,6 +914,94 @@ public final class Arsenal {
                 vfx.sound(from, Sound.ENTITY_WARDEN_SONIC_BOOM, 3f, 1.8f);
             }
             return tick >= 26;
+        }
+    }
+
+    /** Twin beams from his eyes, raking the ground in an arc and back again. */
+    private static final class LaserEyes extends Move {
+        private static final int LOCK = 30;
+        private static final int SWEEP = 30;
+        private final Player target;
+        private double facing;
+        private double distance;
+
+        LaserEyes(Battlefield f, Fighter s, Player t, double d, double k, double r, float v) {
+            super(AttackType.LASER_EYES, f, s, d, k, r, v);
+            target = t;
+        }
+
+        /** Where one beam meets the floor at this moment; the two run a little apart. */
+        private Location end(int t, int eye) {
+            double a = angle(t, t) + (eye == 0 ? -.02 : .02);
+            // a little past the target, so that the beam crosses them at body height
+            double reach = Math.min(range, distance * 1.35);
+            return floor(self.position().add(Math.cos(a) * reach, 0, Math.sin(a) * reach));
+        }
+
+        /** Where the sweep points at tick t, in the pass that tick belongs to. */
+        private double angle(int t, int pass) {
+            double f = Math.clamp((t - pass / SWEEP * SWEEP) / (double) SWEEP, 0, 1);
+            if (pass / SWEEP % 2 == 1) f = 1 - f;
+            return facing + Math.toRadians(-50 + 100 * f);
+        }
+
+        protected boolean step() {
+            Vfx vfx = field.vfx();
+            if (tick == 0) cast(Clip.CHARGE_WINDUP, Sound.BLOCK_BEACON_ACTIVATE);
+            if (tick < LOCK - 8 && target.isOnline()) {
+                self.face(target.getLocation(), 20);
+                Location at = self.position();
+                facing = Math.atan2(target.getZ() - at.getZ(), target.getX() - at.getX());
+                distance = Math.clamp(Zone.flat(target.getLocation(), at), 4, range);
+            }
+            Location[] eyes = self.eyes();
+            if (tick < LOCK) {
+                for (Location eye : eyes) {
+                    vfx.particle(Particle.END_ROD, eye, 2, .08, .01);
+                    vfx.cloud(Vfx.DANGER, eye, 3, .08);
+                }
+                if (tick % 4 == 0) {
+                    for (int t = 0; t < SWEEP; t += 3) vfx.cloud(Vfx.DANGER, end(t, 0).add(0, .2, 0), 2, .1);
+                    vfx.sound(eyes[0], Sound.BLOCK_NOTE_BLOCK_BIT, 2f, .8f + tick / 30f);
+                }
+                return false;
+            }
+            int t = tick - LOCK;
+            if (t >= SWEEP * 2) return tick >= LOCK + SWEEP * 2 + 16;
+            if (t % SWEEP == 0) {
+                hits.clear();
+                vfx.sound(eyes[0], Sound.ENTITY_GUARDIAN_ATTACK, 3f, .7f);
+            }
+            for (int i = 0; i < 2; i++) {
+                Location from = eyes[i];
+                Location to = end(t, i);
+                var ray = to.toVector().subtract(from.toVector());
+                double length = ray.length();
+                if (length < .5) continue;
+                ray.normalize();
+                Location at = from.clone();
+                for (double d = 0; d < length; d += .55) {
+                    vfx.cloud(Vfx.DANGER, at.add(ray.getX() * .55, ray.getY() * .55, ray.getZ() * .55), 1, 0);
+                }
+                vfx.particle(Particle.FLAME, to.clone().add(0, .2, 0), 6, .25, .02);
+                vfx.particle(Particle.LAVA, to, 1, .1, 0);
+            }
+            // anyone between where the beams were and where they are now is caught, however fast they move
+            double before = angle(Math.max(0, t - 1), t);
+            double now = angle(t, t);
+            for (Player p : field.targets()) {
+                Location l = p.getLocation();
+                double flat = Zone.flat(l, self.position());
+                double a = Math.atan2(l.getZ() - self.position().getZ(), l.getX() - self.position().getX());
+                double slack = 1.3 / Math.max(1.3, flat);
+                double from = Math.IEEEremainder(a - before, Math.PI * 2);
+                double to = Math.IEEEremainder(a - now, Math.PI * 2);
+                boolean swept = Math.min(Math.abs(from), Math.abs(to)) <= slack || from * to < 0 && Math.abs(from) < 1;
+                if (swept && flat <= distance * 1.4 + 1 && Math.abs(l.getY() - self.position().getY()) < 3.5) {
+                    strike(p, hits, self.position(), 1);
+                }
+            }
+            return false;
         }
     }
 }

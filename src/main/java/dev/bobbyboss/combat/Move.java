@@ -51,7 +51,7 @@ abstract class Move extends Attack {
     }
 
     protected boolean airborne(Player p) {
-        Location l = p.getLocation();
+        Location l = Waves.feet(p);
         double y = Ground.height(l.getWorld(), l.getX(), l.getZ(), l.getY());
         return !Double.isNaN(y) && l.getY() - y > .5;
     }

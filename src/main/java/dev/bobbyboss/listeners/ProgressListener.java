@@ -67,7 +67,12 @@ public final class ProgressListener implements Listener {
         var result = state.recordKill(killer.getUniqueId(), horse, required, plugin.settings().milestones);
         if (!result.counted()) return;
         if (!state.notificationsOff.contains(killer.getUniqueId())) {
-            plugin.lang().actionBar(killer, "chat.clone-defeated", result.total(), required);
+            var locale = plugin.lang().language(killer) == dev.bobbyboss.core.text.Catalog.Language.DE
+                    ? Locale.GERMANY : Locale.US;
+            var number = java.text.NumberFormat.getIntegerInstance(locale);
+            plugin.lang().send(killer, "chat.clone-defeated", number.format(result.total()), number.format(required),
+                    String.format(locale, "%.2f", result.total() * 100.0 / required),
+                    number.format(state.contributions.getOrDefault(killer.getUniqueId(), 0L)));
         }
         result.milestones().forEach(this::announce);
         plugin.hud().refresh();

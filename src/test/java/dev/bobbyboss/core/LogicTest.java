@@ -245,9 +245,9 @@ class LogicTest {
                 "arena.radius", -5, "boss.scale", Double.NaN);
         Settings s = new Settings(raw::get, warnings::add);
         assertEquals(4500, s.difficulty.health());
-        assertEquals(Set.of("BROWN"), s.eligibility.colors());
+        assertEquals(7, s.eligibility.colors().size());
         assertEquals(7, s.thresholds.length);
-        assertEquals(30, s.arenaRadius);
+        assertEquals(48, s.arenaRadius);
         assertEquals(2.2, s.scale);
         assertEquals(10_000, s.requiredKills);
         assertTrue(warnings.size() >= 5, warnings.toString());

@@ -2,7 +2,7 @@
 # /bobby admin reload applies changes. A running fight keeps the settings it started with.
 
 # Leave this alone: it lets updates replace outdated balance values (old file is kept as .v1.bak)
-config-version: 4
+config-version: 5
 
 # One shared total: every player's kills go into the same counter.
 # A kill counts when a player lands it on a horse of a listed colour that is not tamed.
@@ -10,8 +10,8 @@ config-version: 4
 progression:
   required-kills: 10000
   # Horse.Color names: WHITE CREAMY CHESTNUT BROWN BLACK GRAY DARK_BROWN
-  # BROWN is the normal brown horse. Add DARK_BROWN to count the very dark one too.
-  horse-colors: [BROWN]
+  # every colour counts; remove some to restrict it
+  horse-colors: [WHITE, CREAMY, CHESTNUT, BROWN, BLACK, GRAY, DARK_BROWN]
   # false protects other players' tamed horses from being farmed
   count-tamed-horses: false
   # empty = all worlds
@@ -25,14 +25,15 @@ arena:
   x: 0
   y: 64
   z: 0
-  radius: 30
+  radius: 48
 
 encounter:
-  # he leaves after this long with nobody in the arena; his health and phase are kept
-  empty-arena-timeout-seconds: 300
-  # an unfinished fight is forgotten after this long with nobody hitting him (server downtime
-  # does not count); the next one starts fresh
-  resume-grace-minutes: 30
+  # 0 = he never leaves: only defeat or /bobby admin despawn removes him. Above 0, he leaves after
+  # that many seconds with nobody in the arena (health and phase are kept)
+  empty-arena-timeout-seconds: 0
+  # 0 = an unfinished fight is never forgotten. Above 0, it is after that many minutes with nobody
+  # hitting him (server downtime does not count)
+  resume-grace-minutes: 0
   retry-seconds: 30
   # true = the counter starts again after a victory
   repeatable: true
@@ -83,68 +84,77 @@ phases:
   #   1: [hoof_slam, stampede, bite]
 
 attacks:
-  hoof_slam: {damage: 11, range: 11, cooldown-seconds: 7, knockback: 1.0}
-  stampede: {damage: 12, range: 24, cooldown-seconds: 9, knockback: 1.4}
-  rear_kick: {damage: 9, range: 7, cooldown-seconds: 5, knockback: 1.5}
-  fracture: {damage: 8, range: 18, cooldown-seconds: 12, knockback: 0.5}
-  leap: {damage: 13, range: 10, cooldown-seconds: 11, knockback: 1.1}
-  cyclone: {damage: 10, range: 7, cooldown-seconds: 11, knockback: 1.6}
+  hoof_slam: {damage: 11, range: 20, cooldown-seconds: 7, knockback: 1.0}
+  stampede: {damage: 12, range: 44, cooldown-seconds: 9, knockback: 1.4}
+  rear_kick: {damage: 9, range: 11, cooldown-seconds: 5, knockback: 1.5}
+  fracture: {damage: 8, range: 32, cooldown-seconds: 12, knockback: 0.5}
+  leap: {damage: 13, range: 14, cooldown-seconds: 11, knockback: 1.1}
+  cyclone: {damage: 10, range: 13, cooldown-seconds: 11, knockback: 1.6}
   # range is the radius of each falling hoof
-  meteors: {damage: 12, range: 2.8, cooldown-seconds: 13, knockback: 0.8}
-  chain_dash: {damage: 10, range: 14, cooldown-seconds: 15, knockback: 1.2}
-  neigh: {damage: 8, range: 18, cooldown-seconds: 17, knockback: 1.8}
+  meteors: {damage: 12, range: 4.2, cooldown-seconds: 13, knockback: 0.8}
+  chain_dash: {damage: 10, range: 28, cooldown-seconds: 15, knockback: 1.2}
+  neigh: {damage: 8, range: 32, cooldown-seconds: 17, knockback: 1.8}
   # range is the radius of the ring
-  corral: {damage: 13, range: 10, cooldown-seconds: 22, knockback: 0.9}
-  beam: {damage: 9, range: 28, cooldown-seconds: 10, knockback: 1.2}
-  sweep_beam: {damage: 10, range: 18, cooldown-seconds: 18, knockback: 1.2}
-  mines: {damage: 9, range: 2.2, cooldown-seconds: 16, knockback: 1.0}
-  checkerboard: {damage: 10, range: 20, cooldown-seconds: 17, knockback: 0.8}
-  donut: {damage: 11, range: 16, cooldown-seconds: 13, knockback: 1.4}
-  rings: {damage: 9, range: 20, cooldown-seconds: 15, knockback: 1.0}
-  chain_spark: {damage: 8, range: 7, cooldown-seconds: 12, knockback: 0.6}
-  magnet: {damage: 11, range: 9, cooldown-seconds: 16, knockback: 1.6}
-  tail_whip: {damage: 9, range: 8, cooldown-seconds: 6, knockback: 1.8}
-  bite: {damage: 8, range: 8, cooldown-seconds: 4.5, knockback: 0.8}
-  triple_stomp: {damage: 8, range: 14, cooldown-seconds: 14, knockback: 1.1}
-  boomerang: {damage: 9, range: 22, cooldown-seconds: 11, knockback: 1.2}
-  pillars: {damage: 10, range: 28, cooldown-seconds: 11, knockback: 1.0}
-  hay_barrage: {damage: 10, range: 3, cooldown-seconds: 12, knockback: 1.0}
-  dust_storm: {damage: 4, range: 6, cooldown-seconds: 25, knockback: 0.3}
-  stack: {damage: 22, range: 5, cooldown-seconds: 17, knockback: 1.0}
-  ghost_herd: {damage: 10, range: 30, cooldown-seconds: 21, knockback: 1.5}
-  spikes: {damage: 9, range: 2.2, cooldown-seconds: 13, knockback: 0.6}
-  orbs: {damage: 9, range: 12, cooldown-seconds: 18, knockback: 1.2}
-  wall_wave: {damage: 12, range: 26, cooldown-seconds: 19, knockback: 1.6}
-  crown_rain: {damage: 8, range: 2, cooldown-seconds: 17, knockback: 0.5}
-  ember_trail: {damage: 6, range: 2, cooldown-seconds: 18, knockback: 0.2}
-  sky_kick: {damage: 12, range: 40, cooldown-seconds: 3.5, knockback: 1.4}
-  lasso: {damage: 9, range: 14, cooldown-seconds: 15, knockback: 1.0}
-  tremor: {damage: 9, range: 20, cooldown-seconds: 17, knockback: 0.6}
-  noose: {damage: 11, range: 20, cooldown-seconds: 18, knockback: 1.2}
-  echo: {damage: 10, range: 24, cooldown-seconds: 15, knockback: 1.4}
-  stalker: {damage: 11, range: 2, cooldown-seconds: 19, knockback: 1.0}
-  halves: {damage: 11, range: 22, cooldown-seconds: 16, knockback: 1.2}
-  spread: {damage: 11, range: 3, cooldown-seconds: 17, knockback: 1.0}
-  nova: {damage: 12, range: 26, cooldown-seconds: 21, knockback: 1.8}
-  statue: {damage: 11, range: 26, cooldown-seconds: 24, knockback: 0.6}
-  bomb: {damage: 13, range: 5, cooldown-seconds: 23, knockback: 1.4}
-  pendulum: {damage: 13, range: 18, cooldown-seconds: 24, knockback: 1.8}
-  look_away: {damage: 10, range: 30, cooldown-seconds: 22, knockback: 0.8}
-  havens: {damage: 13, range: 3, cooldown-seconds: 21, knockback: 1.0}
-  pylons: {damage: 16, range: 2, cooldown-seconds: 35, knockback: 0.8}
+  corral: {damage: 13, range: 14, cooldown-seconds: 22, knockback: 0.9}
+  beam: {damage: 9, range: 48, cooldown-seconds: 10, knockback: 1.2}
+  sweep_beam: {damage: 10, range: 34, cooldown-seconds: 18, knockback: 1.2}
+  mines: {damage: 9, range: 3.4, cooldown-seconds: 16, knockback: 1.0}
+  checkerboard: {damage: 10, range: 34, cooldown-seconds: 17, knockback: 0.8}
+  donut: {damage: 11, range: 30, cooldown-seconds: 13, knockback: 1.4}
+  rings: {damage: 9, range: 36, cooldown-seconds: 15, knockback: 1.0}
+  chain_spark: {damage: 8, range: 13, cooldown-seconds: 12, knockback: 0.6}
+  magnet: {damage: 11, range: 18, cooldown-seconds: 16, knockback: 1.6}
+  tail_whip: {damage: 9, range: 12, cooldown-seconds: 6, knockback: 1.8}
+  bite: {damage: 8, range: 11, cooldown-seconds: 4.5, knockback: 0.8}
+  triple_stomp: {damage: 8, range: 24, cooldown-seconds: 14, knockback: 1.1}
+  boomerang: {damage: 9, range: 40, cooldown-seconds: 11, knockback: 1.2}
+  pillars: {damage: 10, range: 48, cooldown-seconds: 11, knockback: 1.0}
+  hay_barrage: {damage: 10, range: 4.5, cooldown-seconds: 12, knockback: 1.0}
+  dust_storm: {damage: 4, range: 10, cooldown-seconds: 25, knockback: 0.3}
+  stack: {damage: 22, range: 6, cooldown-seconds: 17, knockback: 1.0}
+  ghost_herd: {damage: 10, range: 56, cooldown-seconds: 21, knockback: 1.5}
+  spikes: {damage: 9, range: 3.4, cooldown-seconds: 13, knockback: 0.6}
+  orbs: {damage: 9, range: 24, cooldown-seconds: 18, knockback: 1.2}
+  wall_wave: {damage: 12, range: 46, cooldown-seconds: 19, knockback: 1.6}
+  crown_rain: {damage: 8, range: 3.2, cooldown-seconds: 17, knockback: 0.5}
+  ember_trail: {damage: 6, range: 3, cooldown-seconds: 18, knockback: 0.2}
+  sky_kick: {damage: 12, range: 60, cooldown-seconds: 3.5, knockback: 1.4}
+  lasso: {damage: 9, range: 28, cooldown-seconds: 15, knockback: 1.0}
+  tremor: {damage: 9, range: 36, cooldown-seconds: 17, knockback: 0.6}
+  noose: {damage: 11, range: 36, cooldown-seconds: 18, knockback: 1.2}
+  echo: {damage: 10, range: 42, cooldown-seconds: 15, knockback: 1.4}
+  stalker: {damage: 11, range: 3, cooldown-seconds: 19, knockback: 1.0}
+  halves: {damage: 11, range: 40, cooldown-seconds: 16, knockback: 1.2}
+  spread: {damage: 11, range: 4, cooldown-seconds: 17, knockback: 1.0}
+  nova: {damage: 12, range: 48, cooldown-seconds: 21, knockback: 1.8}
+  statue: {damage: 11, range: 48, cooldown-seconds: 24, knockback: 0.6}
+  bomb: {damage: 13, range: 7, cooldown-seconds: 23, knockback: 1.4}
+  pendulum: {damage: 13, range: 32, cooldown-seconds: 24, knockback: 1.8}
+  look_away: {damage: 10, range: 56, cooldown-seconds: 22, knockback: 0.8}
+  havens: {damage: 13, range: 3.5, cooldown-seconds: 21, knockback: 1.0}
+  pylons: {damage: 16, range: 2.5, cooldown-seconds: 35, knockback: 0.8}
+  # range is how far the beams reach
+  laser_eyes: {damage: 9, range: 52, cooldown-seconds: 11, knockback: 0.8}
+  # fast shots aimed at single players (more targets in big groups)
+  gold_bolts: {damage: 6, range: 56, cooldown-seconds: 6.5, knockback: 0.5}
+  seekers: {damage: 8, range: 56, cooldown-seconds: 8.5, knockback: 0.8}
+  laser_burst: {damage: 7, range: 60, cooldown-seconds: 7.5, knockback: 0.6}
+  shoe_volley: {damage: 7, range: 56, cooldown-seconds: 7, knockback: 1.0}
+  snipe: {damage: 11, range: 64, cooldown-seconds: 8, knockback: 1.2}
+  crossfire: {damage: 7, range: 48, cooldown-seconds: 9.5, knockback: 0.6}
   # elite clones: three attacks of their own each
-  blade_dash: {damage: 7, range: 10, cooldown-seconds: 10, knockback: 1.0}
-  wind_cross: {damage: 7, range: 10, cooldown-seconds: 9, knockback: 1.2}
-  rebound: {damage: 8, range: 9, cooldown-seconds: 11, knockback: 1.4}
-  boulder: {damage: 10, range: 3, cooldown-seconds: 7, knockback: 1.4}
-  quake_pillars: {damage: 8, range: 14, cooldown-seconds: 9, knockback: 1.0}
-  belly_flop: {damage: 10, range: 10, cooldown-seconds: 12, knockback: 1.3}
-  shield_dome: {damage: 9, range: 6.5, cooldown-seconds: 10, knockback: 1.8}
-  shield_wall: {damage: 7, range: 9, cooldown-seconds: 13, knockback: 1.3}
-  tether: {damage: 7, range: 5, cooldown-seconds: 20, knockback: 0.8}
-  decoys: {damage: 8, range: 8, cooldown-seconds: 12, knockback: 1.1}
-  swap_strike: {damage: 9, range: 3, cooldown-seconds: 7, knockback: 1.2}
-  hoof_traps: {damage: 8, range: 2, cooldown-seconds: 11, knockback: 0.8}
+  blade_dash: {damage: 7, range: 18, cooldown-seconds: 10, knockback: 1.0}
+  wind_cross: {damage: 7, range: 20, cooldown-seconds: 9, knockback: 1.2}
+  rebound: {damage: 8, range: 18, cooldown-seconds: 11, knockback: 1.4}
+  boulder: {damage: 10, range: 4.5, cooldown-seconds: 7, knockback: 1.4}
+  quake_pillars: {damage: 8, range: 26, cooldown-seconds: 9, knockback: 1.0}
+  belly_flop: {damage: 10, range: 18, cooldown-seconds: 12, knockback: 1.3}
+  shield_dome: {damage: 9, range: 11, cooldown-seconds: 10, knockback: 1.8}
+  shield_wall: {damage: 7, range: 18, cooldown-seconds: 13, knockback: 1.3}
+  tether: {damage: 7, range: 8, cooldown-seconds: 20, knockback: 0.8}
+  decoys: {damage: 8, range: 16, cooldown-seconds: 12, knockback: 1.1}
+  swap_strike: {damage: 9, range: 4.5, cooldown-seconds: 7, knockback: 1.2}
+  hoof_traps: {damage: 8, range: 3, cooldown-seconds: 11, knockback: 0.8}
 
 elites:
   swift: {health: 140, scale: 1.15, speed: 0.42}
@@ -156,6 +166,9 @@ visuals:
   # LOW, MEDIUM, HIGH, ULTRA. Changes cosmetics only, never damage timing.
   quality: HIGH
   sound-volume: 1.0
+  # titles, attack names, hints and chat lines during a fight (boss bar, warnings on the floor and
+  # sounds are always there)
+  combat-texts: false
 
 reward:
   # TOP_DAMAGE, ALL_PARTICIPANTS, RANDOM, FINAL_BLOW
@@ -178,7 +191,9 @@ armor:
   frost-walker: true
 
 hud:
-  progress-bar: true
+  # the progression bar at the top; off, because every counted kill reports progress in chat.
+  # /bobby hud toggles it for one player
+  boss-bar: false
 
 test:
   # keep false: test fights then never hand out permanent items

@@ -16,17 +16,23 @@ public final class Waves {
     private Waves() {
     }
 
+    /** A rider is as grounded as the horse under them. */
+    public static Location feet(Player p) {
+        var vehicle = p.getVehicle();
+        return vehicle == null ? p.getLocation() : vehicle.getLocation();
+    }
+
     public static void spawn(Battlefield field, Fighter source, Location centre, double radius,
                              double damage, double knockback, double amplitude) {
         HitTracker hits = new HitTracker();
         var quality = field.settings().quality;
         TerrainWave.Front front = damage <= 0 ? null : tick -> {
             for (Player p : field.targets()) {
-                Location at = p.getLocation();
+                Location at = feet(p);
                 double distance = Math.hypot(at.getX() - centre.getX(), at.getZ() - centre.getZ());
                 if (!WaveMath.crosses(distance, SPEED, tick, radius)) continue;
                 double ground = Ground.height(at.getWorld(), at.getX(), at.getZ(), at.getY());
-                if (Double.isNaN(ground) || Math.abs(ground - centre.getY()) > 3) continue;
+                if (Double.isNaN(ground) || Math.abs(ground - centre.getY()) > 6) continue;
                 if (WaveMath.grounded(at.getY() - ground, JUMP_CLEARANCE) && hits.first(p.getUniqueId())) {
                     field.hit(p, source, damage, centre, knockback);
                 }

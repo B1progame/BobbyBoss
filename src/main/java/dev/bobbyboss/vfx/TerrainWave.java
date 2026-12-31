@@ -55,7 +55,7 @@ public final class TerrainWave implements Effect {
         this.amplitude = amplitude;
         this.limit = limit;
         this.front = front;
-        this.cells = WaveMath.disc(centre.getX(), centre.getZ(), 1.5, max, spacing);
+        this.cells = WaveMath.disc(centre.getX(), centre.getZ(), Math.min(3.5, max - 1), max, spacing);
     }
 
     @Override

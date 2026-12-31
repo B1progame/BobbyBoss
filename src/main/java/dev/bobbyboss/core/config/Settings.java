@@ -47,6 +47,9 @@ public final class Settings {
     public record RewardItem(String material, int amount) {
     }
 
+    private static final List<String> ALL_COLOURS =
+            List.of("WHITE", "CREAMY", "CHESTNUT", "BROWN", "BLACK", "GRAY", "DARK_BROWN");
+
     private final Function<String, Object> source;
     private final Consumer<String> warn;
 
@@ -84,6 +87,7 @@ public final class Settings {
     public final double jumpBonus;
     public final double safeFallBonus;
     public final boolean frostWalker;
+    public final boolean combatTexts;
     public final boolean hudDefault;
     public final boolean debug;
 
@@ -92,15 +96,15 @@ public final class Settings {
         this.warn = warn;
         requiredKills = (long) num("progression.required-kills", 10_000, 1, 1_000_000_000);
         Set<String> colors = new LinkedHashSet<>();
-        for (String c : strings("progression.horse-colors", List.of("BROWN"))) {
+        for (String c : strings("progression.horse-colors", ALL_COLOURS)) {
             String name = c.toUpperCase(Locale.ROOT);
-            if (List.of("WHITE", "CREAMY", "CHESTNUT", "BROWN", "BLACK", "GRAY", "DARK_BROWN").contains(name)) {
+            if (ALL_COLOURS.contains(name)) {
                 colors.add(name);
             } else {
                 warn.accept("progression.horse-colors: unknown colour " + c);
             }
         }
-        if (colors.isEmpty()) colors.add("BROWN");
+        if (colors.isEmpty()) colors.addAll(ALL_COLOURS);
         eligibility = new EligibilityRules(colors, bool("progression.count-tamed-horses", false),
                 new LinkedHashSet<>(strings("progression.worlds", List.of())));
         List<Long> marks = new ArrayList<>();
@@ -122,75 +126,83 @@ public final class Settings {
         for (int i = 1; i <= PhasePlan.PHASES; i++) phaseAttacks.put(i, phaseAttacks(i));
         eliteReduction = num("phases.damage-reduction-while-elites-live", .6, 0, .95);
         guardianReduction = num("phases.guardian-extra-reduction", .25, 0, .9);
-        arenaRadius = num("arena.radius", 30, 12, 80);
+        arenaRadius = num("arena.radius", 48, 12, 80);
         String world = str("arena.world", "");
         arena = world.isBlank() ? null : new Arena(world, num("arena.x", 0, -3e7, 3e7),
                 num("arena.y", 64, -2048, 2048), num("arena.z", 0, -3e7, 3e7));
-        graceSeconds = 60 * (int) num("encounter.resume-grace-minutes", 30, 1, 10_000);
-        timeoutSeconds = (int) num("encounter.empty-arena-timeout-seconds", 300, 10, 3600);
+        graceSeconds = 60 * (int) num("encounter.resume-grace-minutes", 0, 0, 10_000);
+        timeoutSeconds = (int) num("encounter.empty-arena-timeout-seconds", 0, 0, 86_400);
         retrySeconds = (int) num("encounter.retry-seconds", 30, 5, 3600);
+        combatTexts = bool("visuals.combat-texts", false);
         quality = choice("visuals.quality", Quality.HIGH, Quality.class);
         soundVolume = num("visuals.sound-volume", 1.0, 0, 4);
-        attack(AttackType.HOOF_SLAM, 11, 11, 1.0);
-        attack(AttackType.STAMPEDE, 12, 24, 1.4);
-        attack(AttackType.REAR_KICK, 9, 7, 1.5);
-        attack(AttackType.FRACTURE, 8, 18, .5);
-        attack(AttackType.LEAP, 13, 10, 1.1);
+        attack(AttackType.HOOF_SLAM, 11, 20, 1.0);
+        attack(AttackType.STAMPEDE, 12, 44, 1.4);
+        attack(AttackType.REAR_KICK, 9, 11, 1.5);
+        attack(AttackType.FRACTURE, 8, 32, .5);
+        attack(AttackType.LEAP, 13, 14, 1.1);
         attack(AttackType.SUMMON, 0, 64, 0);
-        attack(AttackType.CYCLONE, 10, 7, 1.6);
-        attack(AttackType.METEORS, 12, 2.8, .8);
-        attack(AttackType.CHAIN_DASH, 10, 14, 1.2);
-        attack(AttackType.NEIGH, 8, 18, 1.8);
-        attack(AttackType.CORRAL, 13, 10, .9);
-        attack(AttackType.BEAM, 9, 28, 1.2);
-        attack(AttackType.SWEEP_BEAM, 10, 18, 1.2);
-        attack(AttackType.MINES, 9, 2.2, 1.0);
-        attack(AttackType.CHECKERBOARD, 10, 20, 0.8);
-        attack(AttackType.DONUT, 11, 16, 1.4);
-        attack(AttackType.RINGS, 9, 20, 1.0);
-        attack(AttackType.CHAIN_SPARK, 8, 7, 0.6);
-        attack(AttackType.MAGNET, 11, 9, 1.6);
-        attack(AttackType.TAIL_WHIP, 9, 8, 1.8);
-        attack(AttackType.BITE, 8, 8, 0.8);
-        attack(AttackType.TRIPLE_STOMP, 8, 14, 1.1);
-        attack(AttackType.BOOMERANG, 9, 22, 1.2);
-        attack(AttackType.PILLARS, 10, 28, 1.0);
-        attack(AttackType.HAY_BARRAGE, 10, 3, 1.0);
-        attack(AttackType.DUST_STORM, 4, 6, 0.3);
-        attack(AttackType.STACK, 22, 5, 1.0);
-        attack(AttackType.GHOST_HERD, 10, 30, 1.5);
-        attack(AttackType.SPIKES, 9, 2.2, 0.6);
-        attack(AttackType.ORBS, 9, 12, 1.2);
-        attack(AttackType.WALL_WAVE, 12, 26, 1.6);
-        attack(AttackType.CROWN_RAIN, 8, 2, 0.5);
-        attack(AttackType.EMBER_TRAIL, 6, 2, 0.2);
-        attack(AttackType.SKY_KICK, 12, 40, 1.4);
-        attack(AttackType.LASSO, 9, 14, 1.0);
-        attack(AttackType.TREMOR, 9, 20, 0.6);
-        attack(AttackType.NOOSE, 11, 20, 1.2);
-        attack(AttackType.ECHO, 10, 24, 1.4);
-        attack(AttackType.STALKER, 11, 2, 1.0);
-        attack(AttackType.HALVES, 11, 22, 1.2);
-        attack(AttackType.SPREAD, 11, 3, 1.0);
-        attack(AttackType.NOVA, 12, 26, 1.8);
-        attack(AttackType.STATUE, 11, 26, 0.6);
-        attack(AttackType.BOMB, 13, 5, 1.4);
-        attack(AttackType.PENDULUM, 13, 18, 1.8);
-        attack(AttackType.LOOK_AWAY, 10, 30, 0.8);
-        attack(AttackType.HAVENS, 13, 3, 1.0);
-        attack(AttackType.PYLONS, 16, 2, 0.8);
-        attack(AttackType.BLADE_DASH, 7, 10, 1.0);
-        attack(AttackType.WIND_CROSS, 7, 10, 1.2);
-        attack(AttackType.REBOUND, 8, 9, 1.4);
-        attack(AttackType.BOULDER, 10, 3, 1.4);
-        attack(AttackType.QUAKE_PILLARS, 8, 14, 1.0);
-        attack(AttackType.BELLY_FLOP, 10, 10, 1.3);
-        attack(AttackType.SHIELD_DOME, 9, 6.5, 1.8);
-        attack(AttackType.SHIELD_WALL, 7, 9, 1.3);
-        attack(AttackType.TETHER, 7, 5, .8);
-        attack(AttackType.DECOYS, 8, 8, 1.1);
-        attack(AttackType.SWAP_STRIKE, 9, 3, 1.2);
-        attack(AttackType.HOOF_TRAPS, 8, 2, .8);
+        attack(AttackType.CYCLONE, 10, 13, 1.6);
+        attack(AttackType.METEORS, 12, 4.2, .8);
+        attack(AttackType.CHAIN_DASH, 10, 28, 1.2);
+        attack(AttackType.NEIGH, 8, 32, 1.8);
+        attack(AttackType.CORRAL, 13, 14, .9);
+        attack(AttackType.BEAM, 9, 48, 1.2);
+        attack(AttackType.SWEEP_BEAM, 10, 34, 1.2);
+        attack(AttackType.MINES, 9, 3.4, 1.0);
+        attack(AttackType.CHECKERBOARD, 10, 34, 0.8);
+        attack(AttackType.DONUT, 11, 30, 1.4);
+        attack(AttackType.RINGS, 9, 36, 1.0);
+        attack(AttackType.CHAIN_SPARK, 8, 13, 0.6);
+        attack(AttackType.MAGNET, 11, 18, 1.6);
+        attack(AttackType.TAIL_WHIP, 9, 12, 1.8);
+        attack(AttackType.BITE, 8, 11, 0.8);
+        attack(AttackType.TRIPLE_STOMP, 8, 24, 1.1);
+        attack(AttackType.BOOMERANG, 9, 40, 1.2);
+        attack(AttackType.PILLARS, 10, 48, 1.0);
+        attack(AttackType.HAY_BARRAGE, 10, 4.5, 1.0);
+        attack(AttackType.DUST_STORM, 4, 10, 0.3);
+        attack(AttackType.STACK, 22, 6, 1.0);
+        attack(AttackType.GHOST_HERD, 10, 56, 1.5);
+        attack(AttackType.SPIKES, 9, 3.4, 0.6);
+        attack(AttackType.ORBS, 9, 24, 1.2);
+        attack(AttackType.WALL_WAVE, 12, 46, 1.6);
+        attack(AttackType.CROWN_RAIN, 8, 3.2, 0.5);
+        attack(AttackType.EMBER_TRAIL, 6, 3, 0.2);
+        attack(AttackType.SKY_KICK, 12, 60, 1.4);
+        attack(AttackType.LASSO, 9, 28, 1.0);
+        attack(AttackType.TREMOR, 9, 36, 0.6);
+        attack(AttackType.NOOSE, 11, 36, 1.2);
+        attack(AttackType.ECHO, 10, 42, 1.4);
+        attack(AttackType.STALKER, 11, 3, 1.0);
+        attack(AttackType.HALVES, 11, 40, 1.2);
+        attack(AttackType.SPREAD, 11, 4, 1.0);
+        attack(AttackType.NOVA, 12, 48, 1.8);
+        attack(AttackType.STATUE, 11, 48, 0.6);
+        attack(AttackType.BOMB, 13, 7, 1.4);
+        attack(AttackType.PENDULUM, 13, 32, 1.8);
+        attack(AttackType.LOOK_AWAY, 10, 56, 0.8);
+        attack(AttackType.HAVENS, 13, 3.5, 1.0);
+        attack(AttackType.PYLONS, 16, 2.5, 0.8);
+        attack(AttackType.LASER_EYES, 9, 52, .8);
+        attack(AttackType.GOLD_BOLTS, 6, 56, 0.5);
+        attack(AttackType.SEEKERS, 8, 56, 0.8);
+        attack(AttackType.LASER_BURST, 7, 60, 0.6);
+        attack(AttackType.SHOE_VOLLEY, 7, 56, 1.0);
+        attack(AttackType.SNIPE, 11, 64, 1.2);
+        attack(AttackType.CROSSFIRE, 7, 48, 0.6);
+        attack(AttackType.BLADE_DASH, 7, 18, 1.0);
+        attack(AttackType.WIND_CROSS, 7, 20, 1.2);
+        attack(AttackType.REBOUND, 8, 18, 1.4);
+        attack(AttackType.BOULDER, 10, 4.5, 1.4);
+        attack(AttackType.QUAKE_PILLARS, 8, 26, 1.0);
+        attack(AttackType.BELLY_FLOP, 10, 18, 1.3);
+        attack(AttackType.SHIELD_DOME, 9, 11, 1.8);
+        attack(AttackType.SHIELD_WALL, 7, 18, 1.3);
+        attack(AttackType.TETHER, 7, 8, .8);
+        attack(AttackType.DECOYS, 8, 16, 1.1);
+        attack(AttackType.SWAP_STRIKE, 9, 4.5, 1.2);
+        attack(AttackType.HOOF_TRAPS, 8, 3, .8);
         elite(Variant.SWIFT, 140, 1.15, .42);
         elite(Variant.HEAVY, 260, 1.6, .18);
         elite(Variant.GUARDIAN, 200, 1.4, .2);
@@ -218,7 +230,7 @@ public final class Settings {
         jumpBonus = num("armor.jump-bonus", .25, 0, 1);
         safeFallBonus = num("armor.safe-fall-bonus", 8, 0, 100);
         frostWalker = bool("armor.frost-walker", true);
-        hudDefault = bool("hud.progress-bar", true);
+        hudDefault = bool("hud.boss-bar", false);
         debug = bool("debug", false);
     }
 

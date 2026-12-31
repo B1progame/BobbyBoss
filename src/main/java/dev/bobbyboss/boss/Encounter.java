@@ -258,6 +258,7 @@ public final class Encounter implements Battlefield {
 
     @Override
     public void warn(String attackKey) {
+        if (!settings.combatTexts) return;
         for (Player p : audience()) {
             p.sendActionBar(plugin.lang().get(p, "fight.warn", plugin.lang().plain(p, "name.attack." + attackKey)));
         }
@@ -341,7 +342,9 @@ public final class Encounter implements Battlefield {
         if (!player.getWorld().equals(centre.getWorld())
                 || flatDistance(player.getLocation(), centre) > radius() + 16) return;
         if (health.heal(healing.claim()) > 0) {
-            for (Player p : audience()) plugin.lang().send(p, "fight.heal", player.getName());
+            if (settings.combatTexts) {
+                for (Player p : audience()) plugin.lang().send(p, "fight.heal", player.getName());
+            }
             vfx.cloud(Vfx.GOLD, boss.position().add(0, 2 * boss.scale, 0), 60, boss.scale);
             vfx.sound(boss.position(), Sound.ENTITY_ZOMBIE_VILLAGER_CURE, 2f, .6f);
         }
@@ -375,7 +378,7 @@ public final class Encounter implements Battlefield {
 
     /** Once a second: he regrows, much faster when nobody has hit him for six seconds. */
     private void regenerate() {
-        if (state != State.FIGHT && state != State.STAGGERED) return;
+        if (state != State.FIGHT && state != State.STAGGERED || targets().isEmpty()) return;
         boolean idle = age - lastHurt > 120;
         double healed = health.heal(idle ? difficulty.regenIdle() : difficulty.regenCombat());
         if (healed > 0 && idle) {
@@ -393,8 +396,10 @@ public final class Encounter implements Battlefield {
         enter(State.ENRAGING);
         boss.play(Clip.ENRAGE);
         boss.skin(LOOKS[(shownPhase - 1) % LOOKS.length]);
-        for (Player p : audience()) {
-            plugin.lang().title(p, "fight.phase-title", "name.phase." + shownPhase, 40);
+        if (settings.combatTexts) {
+            for (Player p : audience()) {
+                plugin.lang().title(p, "fight.phase-title", "name.phase." + shownPhase, 40);
+            }
         }
         vfx.sound(boss.position(), Sound.ENTITY_WARDEN_ROAR, 4f, .5f + shownPhase * .1f);
         vfx.sound(boss.position(), Sound.ITEM_TOTEM_USE, 2f, .6f);
@@ -421,7 +426,7 @@ public final class Encounter implements Battlefield {
     private boolean someoneHigh(List<Player> targets) {
         double base = boss.position().getY();
         for (Player p : targets) {
-            Location l = p.getLocation();
+            Location l = dev.bobbyboss.combat.Waves.feet(p);
             double floor = Ground.height(l.getWorld(), l.getX(), l.getZ(), l.getY());
             if (l.getY() - base > 3.5 || p.isGliding() || (Double.isNaN(floor) && l.getY() - base > 2)) return true;
         }
@@ -442,10 +447,7 @@ public final class Encounter implements Battlefield {
         if (state == State.DONE) return;
         age++;
         stateTicks++;
-        if (boss.modelLost()) { // someone removed our entities: do not limp on
-            finish(Outcome.ABORTED);
-            return;
-        }
+        if (boss.modelLost()) boss.restore(); // /kill and clean-up plugins do not remove him
         if (state != State.INTRO && state != State.DYING && boss.hitboxLost()) boss.spawnHitbox();
         switch (state) {
             case INTRO -> intro();
@@ -476,10 +478,14 @@ public final class Encounter implements Battlefield {
         if (state == State.DONE) return;
         if (state != State.INTRO && state != State.DYING) {
             if (age % 20 == 0) {
+                // /kill or another plugin's clean-up must not make him vanish
+                boss.restore();
+                elites.forEach(Fighter::restore);
                 scale();
                 regenerate();
             }
             if (age % 5 == 0) aura();
+            if (age % 100 == 40) explainHarmless();
             if (age % 10 == 0) {
                 if (state == State.FIGHT && (attack == null || attack instanceof SprintMove)
                         && boss.unstuck(centre, radius())) {
@@ -491,6 +497,10 @@ public final class Encounter implements Battlefield {
                 }
             }
             elites();
+            if (age % 2 == 0) {
+                boss.ease(centre, radius());
+                elites.forEach(f -> f.ease(centre, radius()));
+            }
             phases();
             pace();
             if (age % 100 == 0 && !test) {
@@ -740,6 +750,15 @@ public final class Encounter implements Battlefield {
         vfx.sound(at, Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 2f, .6f);
     }
 
+    /** Turns him to the player an admin asked him to attack. */
+    public void aim(Player target, AttackType type) {
+        if (state != State.FIGHT || (attack != null && !attack.movementOnly())) return;
+        Location to = target.getLocation();
+        // the kick comes out of his back end
+        if (type == AttackType.REAR_KICK || type == AttackType.TAIL_WHIP) to = boss.position().multiply(2).subtract(to);
+        boss.face(to, 180);
+    }
+
     /** Also used by the admin command. */
     public boolean begin(AttackType type, Player target, float speed) {
         if (type.owner() != Variant.ORIGINAL) { // elites act independently of him
@@ -955,9 +974,20 @@ public final class Encounter implements Battlefield {
         f.busy = 15;
     }
 
+    /** Someone in creative or spectator would otherwise just wonder why nothing hurts. */
+    private void explainHarmless() {
+        boolean peaceful = centre.getWorld().getDifficulty() == org.bukkit.Difficulty.PEACEFUL;
+        for (Player p : audience()) {
+            if (!p.isDead() && (peaceful || p.getGameMode() == org.bukkit.GameMode.CREATIVE
+                    || p.getGameMode() == org.bukkit.GameMode.SPECTATOR || p.isInvulnerable())) {
+                p.sendActionBar(plugin.lang().get(p, "fight.harmless"));
+            }
+        }
+    }
+
     private void empty() {
         emptyTicks = targets().isEmpty() ? emptyTicks + 1 : 0;
-        if (emptyTicks > settings.timeoutSeconds * 20) finish(Outcome.ABORTED);
+        if (settings.timeoutSeconds > 0 && emptyTicks > settings.timeoutSeconds * 20) finish(Outcome.ABORTED);
     }
 
     /** May run inside a damage event (Thorns, mid-iteration), so teardown waits for the next tick. */
@@ -991,7 +1021,7 @@ public final class Encounter implements Battlefield {
         }
         if (stateTicks == 130) {
             vfx.sound(at, Sound.UI_TOAST_CHALLENGE_COMPLETE, 3f, 1f);
-            for (Player p : audience()) {
+            for (Player p : settings.combatTexts ? audience() : List.<Player>of()) {
                 p.showTitle(net.kyori.adventure.title.Title.title(plugin.lang().get(p, "fight.victory-title"),
                         plugin.lang().get(p, "fight.victory-sub", plugin.lang().plain(p, "name.encounter"))));
             }
@@ -1019,6 +1049,7 @@ public final class Encounter implements Battlefield {
     }
 
     private void announce(String titleKey, String subtitleKey, int ticks) {
+        if (!settings.combatTexts) return;
         for (Player p : audience()) plugin.lang().title(p, titleKey, subtitleKey, ticks);
     }
 
