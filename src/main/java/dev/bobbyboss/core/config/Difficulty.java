@@ -3,15 +3,17 @@ package dev.bobbyboss.core.config;
 /**
  * Raid tuning. A preset supplies every value; config.yml may override single ones.
  * Health is linear in participants, incoming damage is capped, healing is limited.
+ * Regeneration is a fraction of max health per second and never undoes a phase.
  */
 public record Difficulty(double health, double healthPerPlayer, double maxHit, double maxDps,
                          double healPerKill, double healCap, int enrageSeconds, double damageMultiplier,
                          double maxPlayerDamage, double recoveryFactor, double cooldownFactor,
-                         double eliteHealthPerPlayer, int dodgeCooldownTicks, double sprintChance) {
+                         double eliteHealthPerPlayer, int dodgeCooldownTicks, double sprintChance,
+                         double regenIdle, double regenCombat, double smashFactor) {
     public enum Preset {
-        NORMAL(new Difficulty(600, 360, 80, 40, .01, .05, 0, 1.2, 14, 1.2, 1.1, .3, 160, .25)),
-        RAID(new Difficulty(1200, 4000, 35, 12, .02, .12, 1080, 4.5, 15, .75, .8, .9, 90, .45)),
-        NIGHTMARE(new Difficulty(1800, 5500, 25, 9, .025, .2, 960, 6, 18, .6, .65, 1.2, 70, .6));
+        NORMAL(new Difficulty(2000, 900, 80, 40, .01, .05, 0, 2.5, 15, 1.3, 1, .3, 160, .25, .002, 0, .5)),
+        RAID(new Difficulty(4000, 3600, 30, 12, .02, .15, 1500, 6, 17, .7, .6, .9, 70, .5, .004, .0002, .15)),
+        NIGHTMARE(new Difficulty(5000, 4500, 25, 10, .025, .2, 1320, 8, 18, .55, .5, 1.2, 55, .65, .006, .0003, .1));
 
         public final Difficulty values;
 

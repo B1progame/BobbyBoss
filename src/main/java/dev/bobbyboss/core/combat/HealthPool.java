@@ -1,13 +1,16 @@
 package dev.bobbyboss.core.combat;
 
+import java.util.Arrays;
+
 /**
- * The single authoritative boss health. Phase 1 cannot be damaged below the summon threshold and
- * phase 2 cannot be damaged below the enrage threshold while elites live, so no hit skips a phase.
+ * The single authoritative boss health, split into phases. No hit passes more than one phase
+ * boundary, and the elite phase cannot be left while elites live.
  */
 public final class HealthPool {
     private double max;
-    private double summonAt;
-    private double enrageAt;
+    /** Fraction of max at which phase i+2 begins, descending. */
+    private final double[] starts;
+    private final int elitePhase;
     private final double eliteReduction;
     private final double guardianReduction;
     private double health;
@@ -16,37 +19,36 @@ public final class HealthPool {
     private boolean guardianAlive;
     private boolean invulnerable;
 
-    public HealthPool(double max, double summonFraction, double enrageFraction,
-                      double eliteReduction, double guardianReduction) {
+    public HealthPool(double max, double[] starts, int elitePhase, double eliteReduction, double guardianReduction) {
         this.max = max;
         this.health = max;
-        this.summonAt = max * summonFraction;
-        this.enrageAt = max * Math.min(enrageFraction, summonFraction);
+        this.starts = starts.clone();
+        this.elitePhase = elitePhase;
         this.eliteReduction = eliteReduction;
         this.guardianReduction = guardianReduction;
+    }
+
+    public int phases() {
+        return starts.length + 1;
+    }
+
+    private double start(int p) {
+        return p <= 1 ? max : max * starts[p - 2];
     }
 
     /** Returns the damage actually dealt. */
     public double damage(double amount) {
         if (invulnerable || amount <= 0 || Double.isNaN(amount) || health <= 0) return 0;
-        double floor = 0;
-        if (phase == 1) floor = summonAt;
-        if (phase == 2) {
-            floor = enrageAt;
-            amount *= 1 - reduction();
-        }
+        double floor = phase < phases() ? start(phase + 1) : 0;
+        if (phase == elitePhase) amount *= 1 - reduction();
         double dealt = Math.min(amount, Math.max(0, health - floor));
         health -= dealt;
-        if (phase == 1 && health <= summonAt + 1e-9) {
-            phase = 2;
-            elitesAlive = -1; // summon pending: stays protected until elites are reported
-        }
         advance();
         return dealt;
     }
 
     public double reduction() {
-        if (phase != 2 || elitesAlive == 0) return 0;
+        if (phase != elitePhase || elitesAlive == 0) return 0;
         return Math.min(.95, eliteReduction + (guardianAlive ? guardianReduction : 0));
     }
 
@@ -57,34 +59,33 @@ public final class HealthPool {
     }
 
     private void advance() {
-        if (phase == 2 && elitesAlive == 0 && health <= enrageAt + 1e-9) phase = 3;
+        if (phase >= phases() || health > start(phase + 1) + 1e-6) return;
+        if (phase == elitePhase && elitesAlive != 0) return;
+        phase++;
+        if (phase == elitePhase) elitesAlive = -1; // summon pending: protected until reported
     }
 
     /** More participants: a bigger pool at the same fraction. It never shrinks. */
     public void grow(double newMax) {
         if (newMax <= max) return;
-        double factor = newMax / max;
+        health *= newMax / max;
         max = newMax;
-        health *= factor;
-        summonAt *= factor;
-        enrageAt *= factor;
     }
 
     /** Heals a fraction of max, never back past a phase that has already begun. */
     public double heal(double fraction) {
         if (dead() || fraction <= 0) return 0;
-        double ceiling = phase == 1 ? max : phase == 2 ? summonAt : enrageAt;
-        double healed = Math.max(0, Math.min(max * fraction, ceiling - health));
+        double healed = Math.max(0, Math.min(max * fraction, start(phase) - health));
         health += healed;
         return healed;
     }
 
     /** Admin testing only. */
     public void forcePhase(int target) {
-        phase = Math.clamp(target, 1, 3);
-        elitesAlive = phase == 2 ? -1 : 0;
+        phase = Math.clamp(target, 1, phases());
+        elitesAlive = phase == elitePhase ? -1 : 0;
         guardianAlive = false;
-        health = phase == 1 ? max : phase == 2 ? summonAt : enrageAt;
+        health = start(phase);
     }
 
     public void invulnerable(boolean value) {
@@ -92,7 +93,7 @@ public final class HealthPool {
     }
 
     public boolean summonPending() {
-        return phase == 2 && elitesAlive < 0;
+        return phase == elitePhase && elitesAlive < 0;
     }
 
     public double health() {
@@ -113,5 +114,10 @@ public final class HealthPool {
 
     public boolean dead() {
         return health <= 0;
+    }
+
+    @Override
+    public String toString() {
+        return Math.round(health) + "/" + Math.round(max) + " phase " + phase + " " + Arrays.toString(starts);
     }
 }

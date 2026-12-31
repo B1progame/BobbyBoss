@@ -1,6 +1,7 @@
 package dev.bobbyboss.core.config;
 
 import dev.bobbyboss.core.combat.AttackType;
+import dev.bobbyboss.core.combat.PhasePlan;
 import dev.bobbyboss.core.model.Variant;
 import dev.bobbyboss.core.progress.EligibilityRules;
 import dev.bobbyboss.core.progress.RewardPolicy;
@@ -56,8 +57,9 @@ public final class Settings {
     public final double scale;
     public final double walkSpeed;
     public final double runSpeed;
-    public final double summonAt;
-    public final double enrageAt;
+    /** Health fraction at which phases 2 to 8 begin. */
+    public final double[] thresholds;
+    public final Map<Integer, Set<AttackType>> phaseAttacks = new java.util.HashMap<>();
     public final double eliteReduction;
     public final double guardianReduction;
     public final double arenaRadius;
@@ -113,15 +115,10 @@ public final class Settings {
         milestones = List.copyOf(marks);
         difficulty = difficulty();
         scale = num("boss.scale", 2.2, .8, 4);
-        walkSpeed = num("boss.walk-speed", .26, .02, 1);
-        runSpeed = num("boss.run-speed", .5, .02, 1.5);
-        summonAt = num("phases.summon-at", .65, .1, .95);
-        double enrage = num("phases.enrage-at", .30, .05, .9);
-        if (enrage >= summonAt) {
-            warn.accept("phases.enrage-at must be below phases.summon-at; using half of it");
-            enrage = summonAt / 2;
-        }
-        enrageAt = enrage;
+        walkSpeed = num("boss.walk-speed", .32, .02, 1);
+        runSpeed = num("boss.run-speed", .62, .02, 1.5);
+        thresholds = thresholds();
+        for (int i = 1; i <= PhasePlan.PHASES; i++) phaseAttacks.put(i, phaseAttacks(i));
         eliteReduction = num("phases.damage-reduction-while-elites-live", .6, 0, .95);
         guardianReduction = num("phases.guardian-extra-reduction", .25, 0, .9);
         arenaRadius = num("arena.radius", 30, 12, 80);
@@ -143,6 +140,29 @@ public final class Settings {
         attack(AttackType.CHAIN_DASH, 10, 14, 1.2);
         attack(AttackType.NEIGH, 8, 18, 1.8);
         attack(AttackType.CORRAL, 13, 10, .9);
+        attack(AttackType.BEAM, 9, 28, 1.2);
+        attack(AttackType.SWEEP_BEAM, 10, 18, 1.2);
+        attack(AttackType.MINES, 9, 2.2, 1.0);
+        attack(AttackType.CHECKERBOARD, 10, 20, 0.8);
+        attack(AttackType.DONUT, 11, 16, 1.4);
+        attack(AttackType.RINGS, 9, 20, 1.0);
+        attack(AttackType.CHAIN_SPARK, 8, 7, 0.6);
+        attack(AttackType.MAGNET, 11, 9, 1.6);
+        attack(AttackType.TAIL_WHIP, 9, 8, 1.8);
+        attack(AttackType.BITE, 8, 8, 0.8);
+        attack(AttackType.TRIPLE_STOMP, 8, 14, 1.1);
+        attack(AttackType.BOOMERANG, 9, 22, 1.2);
+        attack(AttackType.PILLARS, 10, 28, 1.0);
+        attack(AttackType.HAY_BARRAGE, 10, 3, 1.0);
+        attack(AttackType.DUST_STORM, 4, 6, 0.3);
+        attack(AttackType.STACK, 22, 5, 1.0);
+        attack(AttackType.GHOST_HERD, 10, 30, 1.5);
+        attack(AttackType.SPIKES, 9, 2.2, 0.6);
+        attack(AttackType.ORBS, 9, 12, 1.2);
+        attack(AttackType.WALL_WAVE, 12, 26, 1.6);
+        attack(AttackType.CROWN_RAIN, 8, 2, 0.5);
+        attack(AttackType.EMBER_TRAIL, 6, 2, 0.2);
+        attack(AttackType.SKY_KICK, 12, 40, 1.4);
         elite(Variant.SWIFT, 45, 1.15, .42, 5);
         elite(Variant.HEAVY, 90, 1.6, .18, 7);
         elite(Variant.GUARDIAN, 70, 1.4, .2, 5);
@@ -174,6 +194,42 @@ public final class Settings {
         debug = bool("debug", false);
     }
 
+    private double[] thresholds() {
+        List<String> raw = strings("phases.thresholds",
+                PhasePlan.THRESHOLDS.stream().map(String::valueOf).toList());
+        double[] out = new double[PhasePlan.PHASES - 1];
+        double previous = 1;
+        boolean valid = raw.size() == out.length;
+        for (int i = 0; valid && i < out.length; i++) {
+            try {
+                out[i] = Double.parseDouble(raw.get(i).trim());
+                valid = out[i] > 0 && out[i] < previous;
+                previous = out[i];
+            } catch (NumberFormatException e) {
+                valid = false;
+            }
+        }
+        if (!valid) {
+            warn.accept("phases.thresholds: need " + out.length + " falling numbers between 0 and 1");
+            for (int i = 0; i < out.length; i++) out[i] = PhasePlan.THRESHOLDS.get(i);
+        }
+        return out;
+    }
+
+    private Set<AttackType> phaseAttacks(int phase) {
+        Set<AttackType> out = java.util.EnumSet.noneOf(AttackType.class);
+        for (String name : strings("phases.attacks." + phase,
+                PhasePlan.defaults(phase).stream().map(AttackType::key).toList())) {
+            try {
+                AttackType type = AttackType.valueOf(name.trim().toUpperCase(Locale.ROOT));
+                if (type != AttackType.SUMMON) out.add(type);
+            } catch (IllegalArgumentException e) {
+                warn.accept("phases.attacks." + phase + ": unknown attack " + name);
+            }
+        }
+        return out.isEmpty() ? PhasePlan.defaults(phase) : out;
+    }
+
     private Difficulty difficulty() {
         Difficulty d = choice("difficulty.preset", Difficulty.Preset.RAID, Difficulty.Preset.class).values;
         return new Difficulty(
@@ -190,7 +246,10 @@ public final class Settings {
                 override("cooldown-multiplier", d.cooldownFactor(), .2, 5),
                 override("elite-health-per-extra-player", d.eliteHealthPerPlayer(), 0, 20),
                 (int) override("dodge-cooldown-ticks", d.dodgeCooldownTicks(), 20, 10_000),
-                override("sprint-chance", d.sprintChance(), 0, 1));
+                override("sprint-chance", d.sprintChance(), 0, 1),
+                override("regen-per-second-idle", d.regenIdle(), 0, .1),
+                override("regen-per-second-in-combat", d.regenCombat(), 0, .01),
+                override("smash-damage-factor", d.smashFactor(), 0, 1));
     }
 
     /** "preset" (the shipped value) keeps the preset's number. */

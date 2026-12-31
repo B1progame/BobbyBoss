@@ -6,6 +6,7 @@ import dev.bobbyboss.core.combat.AttackSelector;
 import dev.bobbyboss.core.combat.AttackType;
 import dev.bobbyboss.core.combat.HealthPool;
 import dev.bobbyboss.core.combat.HitTracker;
+import dev.bobbyboss.core.combat.PhasePlan;
 import dev.bobbyboss.core.combat.WaveMath;
 import dev.bobbyboss.core.config.Settings;
 import dev.bobbyboss.core.progress.EligibilityRules;
@@ -127,41 +128,51 @@ class LogicTest {
         assertEquals(List.of(), RewardPolicy.TOP_DAMAGE.winners(Map.of(), null, 1));
     }
 
+    private static HealthPool pool(double max) {
+        double[] starts = PhasePlan.THRESHOLDS.stream().mapToDouble(Double::doubleValue).toArray();
+        return new HealthPool(max, starts, PhasePlan.ELITE_PHASE, .6, .25);
+    }
+
     @Test
     void hugeHitsNeverSkipPhases() {
-        HealthPool h = new HealthPool(600, .65, .30, .6, .25);
-        h.damage(1_000_000);
-        assertEquals(390, h.health(), 1e-6);
-        assertEquals(2, h.phase());
+        HealthPool h = pool(800);
+        for (int next = 2; next <= 4; next++) {
+            h.damage(1_000_000);
+            assertEquals(next, h.phase());
+            assertEquals(800 - 100 * (next - 1), h.health(), 1e-6);
+        }
         assertTrue(h.summonPending());
-        assertFalse(h.dead());
         h.elites(4, true);
         assertEquals(.85, h.reduction(), 1e-9);
         h.damage(1_000_000);
-        assertEquals(180, h.health(), 1e-6);
-        assertEquals(2, h.phase(), "elites must die first");
+        assertEquals(400, h.health(), 1e-6);
+        assertEquals(4, h.phase(), "elites must die first");
         h.elites(0, false);
-        assertEquals(3, h.phase());
+        assertEquals(5, h.phase());
+        for (int next = 6; next <= 8; next++) {
+            h.damage(1_000_000);
+            assertEquals(next, h.phase());
+            assertFalse(h.dead());
+        }
         h.damage(1_000_000);
         assertTrue(h.dead());
     }
 
     @Test
-    void elitesDyingBeforeTheThresholdKeepsPhaseTwo() {
-        HealthPool h = new HealthPool(600, .65, .30, .6, .25);
-        h.damage(1000);
+    void elitesDyingBeforeTheThresholdKeepsTheElitePhase() {
+        HealthPool h = pool(800);
+        for (int i = 0; i < 3; i++) h.damage(1000);
         h.elites(4, true);
         h.elites(0, false);
-        assertEquals(2, h.phase());
+        assertEquals(4, h.phase());
         assertEquals(0, h.reduction());
         h.damage(1000);
-        assertEquals(3, h.phase());
-        assertEquals(180, h.health(), 1e-6);
+        assertEquals(5, h.phase());
     }
 
     @Test
     void invulnerabilityBlocksDamage() {
-        HealthPool h = new HealthPool(100, .65, .3, .6, .25);
+        HealthPool h = pool(100);
         h.invulnerable(true);
         assertEquals(0, h.damage(50));
     }
@@ -170,16 +181,16 @@ class LogicTest {
     void cooldownsRangeAndRepetition() {
         AttackSelector s = new AttackSelector(t -> 100, new Random(7));
         for (int i = 0; i < 200; i++) {
-            AttackType t = s.choose(10_000, 5, 1, false);
+            AttackType t = s.choose(10_000, 5, PhasePlan.defaults(1), false, false, false);
             assertNotNull(t);
-            assertNotEquals(AttackType.LEAP, t, "phase 3 only");
+            assertTrue(PhasePlan.defaults(1).contains(t));
             assertNotEquals(AttackType.REAR_KICK, t, "needs someone behind");
             assertTrue(t.minRange <= 5 && t.maxRange >= 5);
         }
         s.used(AttackType.HOOF_SLAM, 50);
         assertFalse(s.ready(AttackType.HOOF_SLAM, 149));
         assertTrue(s.ready(AttackType.HOOF_SLAM, 150));
-        for (int i = 0; i < 100; i++) assertNotEquals(AttackType.HOOF_SLAM, s.choose(10_000, 5, 1, true));
+        for (int i = 0; i < 100; i++) assertNotEquals(AttackType.HOOF_SLAM, s.choose(10_000, 5, PhasePlan.defaults(1), true, false, false));
     }
 
     @Test
@@ -229,13 +240,13 @@ class LogicTest {
     @Test
     void invalidConfigurationWarnsAndUsesDefaults() {
         List<String> warnings = new ArrayList<>();
-        Map<String, Object> raw = Map.of("difficulty.overrides.health", "lots", "phases.enrage-at", .9,
+        Map<String, Object> raw = Map.of("difficulty.overrides.health", "lots", "phases.thresholds", List.of("0.2", "0.9"),
                 "progression.horse-colors", List.of("PINK"), "visuals.quality", "best",
                 "arena.radius", -5, "boss.scale", Double.NaN);
         Settings s = new Settings(raw::get, warnings::add);
-        assertEquals(1200, s.difficulty.health());
+        assertEquals(4000, s.difficulty.health());
         assertEquals(Set.of("DARK_BROWN"), s.eligibility.colors());
-        assertTrue(s.enrageAt < s.summonAt);
+        assertEquals(7, s.thresholds.length);
         assertEquals(30, s.arenaRadius);
         assertEquals(2.2, s.scale);
         assertEquals(10_000, s.requiredKills);

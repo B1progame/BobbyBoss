@@ -9,6 +9,7 @@ import dev.bobbyboss.core.combat.DodgeTracker;
 import dev.bobbyboss.core.combat.DodgeTracker.Dodge;
 import dev.bobbyboss.core.combat.HealBudget;
 import dev.bobbyboss.core.combat.HealthPool;
+import dev.bobbyboss.core.combat.PhasePlan;
 import dev.bobbyboss.core.combat.Scaling;
 import dev.bobbyboss.core.combat.Steering;
 import dev.bobbyboss.core.config.Difficulty;
@@ -16,6 +17,7 @@ import dev.bobbyboss.core.config.Settings;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -23,16 +25,27 @@ class RaidTest {
     private static final Difficulty RAID = Difficulty.Preset.RAID.values;
 
     @Test
-    void twentyPlayersNeedAboutTwelveToTwentyMinutes() {
+    void twentyPlayersNeedAboutFifteenMinutes() {
         double health = Scaling.health(RAID, 20);
-        assertEquals(77_200, health, 1e-9);
-        // documented assumption: players land 35-45 % of the capped damage rate
-        double fastest = health / (20 * RAID.maxDps() * .45) / 60;
-        double slowest = health / (20 * RAID.maxDps() * .35) / 60;
-        assertTrue(fastest > 11 && slowest < 20, fastest + " " + slowest);
-        assertTrue(health / (20 * RAID.maxDps()) > 300, "even perfect play takes over five minutes");
-        assertEquals(1200, Scaling.health(RAID, 1), "solo testing stays practical");
+        assertEquals(72_400, health, 1e-9);
+        double regen = health * RAID.regenCombat();
+        double minutes = health / (20 * RAID.maxDps() * .4 - regen) / 60;
+        assertTrue(minutes > 12 && minutes < 18, "minutes " + minutes);
         assertEquals(Scaling.health(RAID, 60), Scaling.health(RAID, 500));
+    }
+
+    @Test
+    void soloIsLongButNeverImpossible() {
+        for (Difficulty.Preset preset : Difficulty.Preset.values()) {
+            Difficulty d = preset.values;
+            double health = Scaling.health(d, 1);
+            // a careful solo player attacking 40 % of the time still out-damages combat regeneration
+            double net = d.maxDps() * .4 - health * d.regenCombat();
+            assertTrue(net > 1, preset + " net " + net);
+            assertTrue(health / net < 45 * 60, preset + " takes " + health / net);
+        }
+        double skilled = Scaling.health(RAID, 1) / (RAID.maxDps() * .6 - Scaling.health(RAID, 1) * RAID.regenCombat());
+        assertTrue(skilled >= 9 * 60, "a solo fight lasts about ten minutes even when played well: " + skilled);
     }
 
     @Test
@@ -60,16 +73,21 @@ class RaidTest {
         assertEquals(0, limiter.allow(mace, -5, 500));
     }
 
+    private static HealthPool pool() {
+        return new HealthPool(800, PhasePlan.THRESHOLDS.stream().mapToDouble(Double::doubleValue).toArray(),
+                PhasePlan.ELITE_PHASE, .6, .25);
+    }
+
     @Test
     void poolGrowsKeepingItsFractionAndNeverShrinks() {
-        HealthPool h = new HealthPool(1000, .65, .3, .6, .25);
-        h.damage(200);
-        h.grow(4000);
-        assertEquals(.8, h.fraction(), 1e-6);
-        h.grow(1000);
-        assertEquals(4000, h.max());
+        HealthPool h = pool();
+        h.damage(40);
+        h.grow(3200);
+        assertEquals(.95, h.fraction(), 1e-6);
+        h.grow(800);
+        assertEquals(3200, h.max());
         h.damage(1_000_000);
-        assertEquals(2600, h.health(), 1e-6, "floors grow with the pool");
+        assertEquals(2800, h.health(), 1e-6, "thresholds are fractions, so they grow too");
     }
 
     @Test
@@ -79,16 +97,13 @@ class RaidTest {
         assertEquals(.02, budget.claim());
         assertEquals(.01, budget.claim(), 1e-9);
         assertEquals(0, budget.claim());
-        HealthPool h = new HealthPool(1000, .65, .3, .6, .25);
-        h.damage(10_000);
-        h.elites(4, false);
-        h.heal(.5);
-        assertEquals(650, h.health(), 1e-6);
+        HealthPool h = pool();
+        h.damage(1000);
+        h.damage(30);
+        h.heal(.9);
+        assertEquals(700, h.health(), 1e-6, "back to the start of phase two, not beyond");
         assertEquals(2, h.phase());
-        h.damage(10_000);
-        h.elites(0, false);
-        h.heal(.5);
-        assertEquals(300, h.health(), 1e-6);
+        h.forcePhase(8);
         h.damage(10_000);
         assertEquals(0, h.heal(.5), "the dead stay dead");
     }
@@ -143,21 +158,22 @@ class RaidTest {
     }
 
     @Test
-    void everyNewAttackCanBeChosenAndCrowdsDrawTheCyclone() {
+    void everyAttackBelongsToAPhaseAndCanBeChosen() {
+        Set<AttackType> used = EnumSet.noneOf(AttackType.class);
         AttackSelector s = new AttackSelector(t -> 0, new Random(3));
-        var seen = EnumSet.noneOf(AttackType.class);
-        int calm = 0;
-        int crowded = 0;
-        for (int i = 0; i < 2000; i++) {
-            double distance = i % 2 == 0 ? 6 : 12;
-            AttackType a = s.choose(0, distance, 3, false, false);
-            seen.add(a);
-            if (distance == 6 && a == AttackType.CYCLONE) calm++;
-            if (distance == 6 && s.choose(0, distance, 3, false, true) == AttackType.CYCLONE) crowded++;
+        for (int phase = 1; phase <= PhasePlan.PHASES; phase++) {
+            for (int i = 0; i < 3000; i++) {
+                AttackType a = s.choose(0, 2 + i % 30, PhasePlan.defaults(phase), i % 2 == 0, i % 3 == 0, false);
+                if (a != null) used.add(a);
+            }
         }
-        assertTrue(seen.containsAll(EnumSet.of(AttackType.CYCLONE, AttackType.METEORS, AttackType.CHAIN_DASH,
-                AttackType.NEIGH, AttackType.CORRAL)), seen.toString());
-        assertTrue(crowded > calm);
+        Set<AttackType> expected = EnumSet.allOf(AttackType.class);
+        expected.remove(AttackType.SUMMON);
+        expected.remove(AttackType.SKY_KICK);
+        assertEquals(expected, used);
+        assertTrue(expected.size() >= 30);
+        assertEquals(AttackType.SKY_KICK,
+                s.choose(0, 5, PhasePlan.defaults(1), false, false, true), "anyone airborne gets kicked");
     }
 
     @Test

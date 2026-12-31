@@ -19,11 +19,11 @@ public final class Paths {
         for (int i = 1; i <= 12; i++) {
             Location p = arc(from, to, i / 12.0, apex);
             // clear() starts one block above the feet, which tolerates gentle slopes
-            if (!Ground.clear(p.getWorld(), p.getX(), p.getY(), p.getZ(), .45 * self.scale, 1.6 * self.scale)) {
+            if (!Ground.clear(p.getWorld(), p.getX(), p.getY(), p.getZ(), .6 * self.scale, 1.7 * self.scale)) {
                 return null;
             }
         }
-        return to;
+        return Ground.fits(to.getWorld(), x, y, z, self.scale) ? to : null;
     }
 
     public static Location arc(Location a, Location b, double f, double apex) {

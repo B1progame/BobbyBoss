@@ -61,17 +61,23 @@ class ResourceTest {
                 literal.matcher(Files.readString(file)).results().forEach(r -> used.add(r.group(1)));
             }
         }
-        used.remove("hud.phase"); // completed with the phase number
+        used.removeIf(k -> k.equals("name.phase") || k.equals("fight.hint"));
         used.remove("gui.status");
         used.remove("item.armor.lore");
-        used.removeIf(k -> k.startsWith("name.colour") || k.equals("chat.ignored"));
+        used.removeIf(k -> k.equals("name.colour") || k.equals("chat.ignored"));
+        for (String colour : List.of("white", "creamy", "chestnut", "brown", "black", "gray", "dark_brown")) {
+            used.add("name.colour." + colour);
+        }
         // keys assembled at runtime
         for (AttackType t : AttackType.values()) used.add("name.attack." + t.key());
         for (Variant v : Variant.values()) {
             if (v != Variant.ORIGINAL) used.add("name." + v.name().toLowerCase(Locale.ROOT));
         }
         for (EncounterStatus s : EncounterStatus.values()) used.add("gui.status-" + s.name().toLowerCase(Locale.ROOT));
-        for (int i = 1; i <= 3; i++) used.add("hud.phase" + i);
+        for (int i = 1; i <= 8; i++) used.add("name.phase." + i);
+        for (AttackType t : AttackType.values()) {
+            if (t.ordinal() >= AttackType.BEAM.ordinal() && t != AttackType.SUMMON) used.add("fight.hint." + t.key());
+        }
         for (int i = 1; i <= 6; i++) used.add("item.armor.lore" + i);
         for (var r : dev.bobbyboss.core.progress.EligibilityRules.Rejection.values()) {
             if (r.ordinal() >= 2) used.add("chat.ignored-" + r.name().toLowerCase(Locale.ROOT).replace('_', '-'));
@@ -104,7 +110,7 @@ class ResourceTest {
             return flat.get(path);
         }, warnings::add);
         assertTrue(warnings.isEmpty(), warnings.toString());
-        absent.removeIf(p -> p.startsWith("attacks.summon.")); // phase driven
+        absent.removeIf(p -> p.startsWith("attacks.summon.") || p.startsWith("phases.attacks.")); // optional
         assertTrue(absent.isEmpty(), "not documented in config.yml: " + absent);
     }
 

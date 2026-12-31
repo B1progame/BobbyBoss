@@ -83,12 +83,11 @@ public final class Rig {
         }
     }
 
-    public void enrage() {
+    public void skin(Material accent) {
         if (material != null) return;
+        var data = accent.createBlockData();
         for (int i = 0; i < parts.size(); i++) {
-            if (model.cubes().get(i).accent() && parts.get(i).isValid()) {
-                parts.get(i).setBlock(Material.SHROOMLIGHT.createBlockData());
-            }
+            if (model.cubes().get(i).accent() && parts.get(i).isValid()) parts.get(i).setBlock(data);
         }
     }
 

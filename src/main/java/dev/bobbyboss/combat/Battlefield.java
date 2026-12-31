@@ -34,6 +34,9 @@ public interface Battlefield {
     /** Short instruction on how to survive the attack. */
     void hint(String langKey);
 
+    /** Heals the boss by a fraction of maximum health. */
+    void heal(double fraction);
+
     /** The charge ran into terrain. */
     void stagger(Fighter fighter);
 }

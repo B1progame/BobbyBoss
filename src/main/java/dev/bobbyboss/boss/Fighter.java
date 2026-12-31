@@ -123,10 +123,6 @@ public final class Fighter {
         animation.flinch();
     }
 
-    public void enrage() {
-        rig.enrage();
-    }
-
     public void reveal(float value) {
         reveal = value;
     }
@@ -157,9 +153,42 @@ public final class Fighter {
         if (Math.hypot(x - centre.getX(), z - centre.getZ()) > leash) return false;
         double y = Ground.height(position.getWorld(), x, z, position.getY());
         if (Double.isNaN(y) || y < position.getY() - 3) return false;
-        if (!Ground.clear(position.getWorld(), x, y, z, .45 * scale, 1.5 * scale)) return false;
+        if (!Ground.clear(position.getWorld(), x, y, z, .6 * scale, 1.7 * scale)) return false;
         position.set(x, y, z);
         return true;
+    }
+
+    /**
+     * If blocks overlap the body (placed around him, a bad landing, falling sand), moves to the
+     * nearest free spot: straight up first, then outwards. Returns true if he had to move.
+     */
+    public boolean unstuck(Location centre, double leash) {
+        var world = position.getWorld();
+        double px = position.getX();
+        double pz = position.getZ();
+        if (Ground.fits(world, px, position.getY(), pz, scale)) return false;
+        for (double r = 0; r <= leash * 2; r += 1) {
+            int points = r == 0 ? 1 : 16;
+            for (int i = 0; i < points; i++) {
+                double a = i * Math.PI / 8;
+                double x = px + Math.cos(a) * r;
+                double z = pz + Math.sin(a) * r;
+                if (Math.hypot(x - centre.getX(), z - centre.getZ()) > leash) continue;
+                for (int up = 0; up <= 12; up++) {
+                    double y = Ground.height(world, x, z, position.getY() + up);
+                    if (!Double.isNaN(y) && Ground.fits(world, x, y, z, scale)) {
+                        position.set(x, y, z);
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Recolours the armour trim, which marks the phase. */
+    public void skin(org.bukkit.Material material) {
+        rig.skin(material);
     }
 
     /** Scripted movement (leap); the caller has validated the path. */

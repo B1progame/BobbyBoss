@@ -39,6 +39,13 @@ public final class Ground {
         return true;
     }
 
+    /** Room for the whole body of a horse of this scale, standing on something. */
+    public static boolean fits(World world, double x, double y, double z, double scale) {
+        double floor = height(world, x, z, y);
+        return !Double.isNaN(floor) && floor <= y + .6 && floor >= y - 1.3
+                && clear(world, x, y, z, .6 * scale, 1.7 * scale);
+    }
+
     /** A flat, open, outdoor spot of the given footprint, or null. */
     public static Location spawnSpot(Location around, double radius, double height) {
         World world = around.getWorld();

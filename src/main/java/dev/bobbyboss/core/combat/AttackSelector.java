@@ -27,22 +27,22 @@ public final class AttackSelector {
     }
 
     /** Returns null when nothing is usable (the boss then repositions). */
-    public AttackType choose(long now, double distance, int phase, boolean targetBehind) {
-        return choose(now, distance, phase, targetBehind, false);
-    }
-
-    /** crowded: several players hug him, which favours the cyclone. */
-    public AttackType choose(long now, double distance, int phase, boolean targetBehind, boolean crowded) {
+    /**
+     * Returns null when nothing is usable (the boss then repositions). crowded favours the cyclone,
+     * high switches to the anti-air kick.
+     */
+    public AttackType choose(long now, double distance, java.util.Set<AttackType> allowed, boolean targetBehind,
+                             boolean crowded, boolean high) {
+        if (high && ready(AttackType.SKY_KICK, now)) return AttackType.SKY_KICK;
         Map<AttackType, Integer> options = new EnumMap<>(AttackType.class);
         int total = 0;
-        for (AttackType t : AttackType.values()) {
-            if (t.weight == 0 || t.minPhase > phase || t == last || !ready(t, now)) continue;
+        for (AttackType t : allowed) {
+            if (t.weight == 0 || t == AttackType.SKY_KICK || t == last || !ready(t, now)) continue;
             if (distance < t.minRange || distance > t.maxRange) continue;
             if (t == AttackType.REAR_KICK && !targetBehind) continue;
             int w = t.weight;
             if (t == AttackType.REAR_KICK) w *= 4;
             if (crowded && t == AttackType.CYCLONE) w *= 4;
-            if (phase >= 3 && t == AttackType.LEAP) w *= 2;
             options.put(t, w);
             total += w;
         }

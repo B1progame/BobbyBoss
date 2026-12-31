@@ -2,6 +2,7 @@ package dev.bobbyboss.boss;
 
 import dev.bobbyboss.BobbyPlugin;
 import dev.bobbyboss.arena.Ground;
+import dev.bobbyboss.combat.Arsenal;
 import dev.bobbyboss.combat.Attack;
 import dev.bobbyboss.combat.Battlefield;
 import dev.bobbyboss.combat.ChainDashAttack;
@@ -24,6 +25,7 @@ import dev.bobbyboss.core.combat.DamageLimiter;
 import dev.bobbyboss.core.combat.DodgeTracker;
 import dev.bobbyboss.core.combat.HealBudget;
 import dev.bobbyboss.core.combat.HealthPool;
+import dev.bobbyboss.core.combat.PhasePlan;
 import dev.bobbyboss.core.combat.Scaling;
 import dev.bobbyboss.core.config.Difficulty;
 import dev.bobbyboss.core.config.Settings;
@@ -57,7 +59,16 @@ public final class Encounter implements Battlefield {
 
     public enum Outcome { DEFEATED, ABORTED }
 
-    private static final int INTRO_TICKS = 190;
+    private static final int INTRO_TICKS = Ritual.TICKS;
+    /** Armour trim per phase. */
+    private static final Material[] LOOKS = {Material.YELLOW_WOOL, Material.HONEYCOMB_BLOCK,
+            Material.WAXED_COPPER_BLOCK, Material.SEA_LANTERN, Material.SHROOMLIGHT, Material.AMETHYST_BLOCK,
+            Material.REDSTONE_BLOCK, Material.CRYING_OBSIDIAN};
+    private static final org.bukkit.Color[] AURAS = {org.bukkit.Color.fromRGB(255, 200, 40),
+            org.bukkit.Color.fromRGB(255, 150, 20), org.bukkit.Color.fromRGB(230, 90, 50),
+            org.bukkit.Color.fromRGB(80, 220, 230), org.bukkit.Color.fromRGB(255, 90, 0),
+            org.bukkit.Color.fromRGB(170, 90, 255), org.bukkit.Color.fromRGB(255, 20, 20),
+            org.bukkit.Color.fromRGB(110, 0, 160)};
     private static final Variant[] ELITES = {Variant.SWIFT, Variant.HEAVY, Variant.GUARDIAN, Variant.TRICKSTER};
 
     private final BobbyPlugin plugin;
@@ -101,6 +112,9 @@ public final class Encounter implements Battlefield {
     private int stuckTicks;
     private int emptyTicks;
     private int shownPhase = 1;
+    private int lastHurt;
+    private boolean antiAir;
+    private final Ritual ritual;
 
     public Encounter(BobbyPlugin plugin, Location centre, String id, boolean test) {
         this.plugin = plugin;
@@ -119,13 +133,14 @@ public final class Encounter implements Battlefield {
         var q = settings.quality;
         chunkTickets(true);
         this.boss = new Fighter(plugin.tags(), Variant.ORIGINAL, centre, settings.scale, q.detail, q.bossBudget, false);
+        this.ritual = new Ritual(this, boss, this.centre);
         boss.reveal(0);
         boss.tick();
     }
 
     private HealthPool newPool(int participants) {
-        return new HealthPool(Scaling.health(difficulty, participants), settings.summonAt, settings.enrageAt, settings.eliteReduction,
-                settings.guardianReduction);
+        return new HealthPool(Scaling.health(difficulty, participants), settings.thresholds, PhasePlan.ELITE_PHASE,
+                settings.eliteReduction, settings.guardianReduction);
     }
 
     private void chunkTickets(boolean add) {
@@ -225,6 +240,11 @@ public final class Encounter implements Battlefield {
     }
 
     @Override
+    public void heal(double fraction) {
+        health.heal(fraction);
+    }
+
+    @Override
     public void warn(String attackKey) {
         for (Player p : audience()) {
             p.sendActionBar(plugin.lang().get(p, "fight.warn", plugin.lang().plain(p, "name.attack." + attackKey)));
@@ -256,8 +276,28 @@ public final class Encounter implements Battlefield {
     }
 
     public void damaged(Fighter fighter, Player attacker, double amount, boolean projectile) {
-        if (state == State.INTRO || state == State.DYING || state == State.DONE || amount <= 0) return;
-        if (fighter == boss) dodges.hit(projectile, age);
+        if (state == State.INTRO || state == State.ENRAGING || state == State.DYING || state == State.DONE
+                || amount <= 0) {
+            return;
+        }
+        if (attacker != null) {
+            // no sniping from outside the arena
+            if (!targets().contains(attacker)) return;
+            if (projectile && flatDistance(attacker.getLocation(), boss.position()) > 18) {
+                amount *= .35;
+                sprintNext = true;
+            }
+            if (!projectile && attacker.getInventory().getItemInMainHand().getType() == Material.MACE
+                    && attacker.getFallDistance() > 1.5f) {
+                amount = Math.min(amount, difficulty.maxHit()) * difficulty.smashFactor();
+                antiAir = true;
+                vfx.sound(boss.position(), Sound.ITEM_SHIELD_BLOCK, 2f, .5f);
+            }
+        }
+        if (fighter == boss) {
+            dodges.hit(projectile, age);
+            lastHurt = age;
+        }
         if (attacker != null) amount = limiter.allow(attacker.getUniqueId(), amount, age);
         if (amount <= 0) return;
         Location at = fighter.position().add(0, 1.2 * fighter.scale, 0);
@@ -315,9 +355,62 @@ public final class Encounter implements Battlefield {
         if (frenzy == 1 && now > 1) {
             announce("fight.softenrage", null, 60);
             vfx.sound(boss.position(), Sound.ENTITY_WARDEN_ROAR, 4f, .5f);
-            boss.enrage();
         }
         frenzy = now;
+    }
+
+    /** Once a second: he regrows, much faster when nobody has hit him for six seconds. */
+    private void regenerate() {
+        if (state != State.FIGHT && state != State.STAGGERED) return;
+        boolean idle = age - lastHurt > 120;
+        double healed = health.heal(idle ? difficulty.regenIdle() : difficulty.regenCombat());
+        if (healed > 0 && idle) {
+            vfx.particle(Particle.HAPPY_VILLAGER, boss.position().add(0, 2 * boss.scale, 0), 15, boss.scale, 0);
+            vfx.sound(boss.position(), Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 1.5f, .6f);
+        }
+    }
+
+    private void transition() {
+        shownPhase = health.phase();
+        attack = null;
+        eliteAttacks.clear();
+        clearEffects();
+        enter(State.ENRAGING);
+        boss.play(Clip.ENRAGE);
+        boss.skin(LOOKS[(shownPhase - 1) % LOOKS.length]);
+        for (Player p : audience()) {
+            plugin.lang().title(p, "fight.phase-title", "name.phase." + shownPhase, 40);
+        }
+        vfx.sound(boss.position(), Sound.ENTITY_WARDEN_ROAR, 4f, .5f + shownPhase * .1f);
+        vfx.sound(boss.position(), Sound.ITEM_TOTEM_USE, 2f, .6f);
+    }
+
+    private void aura() {
+        var dust = new Particle.DustOptions(AURAS[(health.phase() - 1) % AURAS.length], 2f);
+        vfx.cloud(dust, boss.position().add(0, 1.3 * boss.scale, 0), 3 + health.phase(), .6 * boss.scale);
+    }
+
+    /** Anything that overlaps him is pushed clear, and standing inside him hurts. */
+    private void trample() {
+        Location at = boss.position();
+        for (Player p : targets()) {
+            Location l = p.getLocation();
+            if (flatDistance(l, at) < .7 * boss.scale && l.getY() - at.getY() < 2 * boss.scale
+                    && l.getY() > at.getY() - 1.5) {
+                hit(p, boss, 4, at, 1.4);
+            }
+        }
+    }
+
+    /** Somebody flying, falling from a smash or sitting on a pillar. */
+    private boolean someoneHigh(List<Player> targets) {
+        double base = boss.position().getY();
+        for (Player p : targets) {
+            Location l = p.getLocation();
+            double floor = Ground.height(l.getWorld(), l.getX(), l.getZ(), l.getY());
+            if (l.getY() - base > 3.5 || p.isGliding() || (Double.isNaN(floor) && l.getY() - base > 2)) return true;
+        }
+        return false;
     }
 
     /* main loop */
@@ -344,12 +437,16 @@ public final class Encounter implements Battlefield {
             case FIGHT -> fight();
             case SUMMONING -> summoning();
             case ENRAGING -> {
-                if (stateTicks % 4 == 0) vfx.spiral(boss.position(), 2.5 * boss.scale, 2.5 * boss.scale, age, Vfx.ORANGE);
-                if (stateTicks == 44) {
-                    Waves.spawn(this, boss, boss.position(), 9, 6, 1.6, .8);
-                    vfx.sound(boss.position(), Sound.ENTITY_GENERIC_EXPLODE, 2f, .5f);
+                if (stateTicks % 4 == 0) {
+                    vfx.spiral(boss.position(), 2.5 * boss.scale, 2.5 * boss.scale, age, Vfx.ORANGE);
+                    aura();
                 }
-                if (stateTicks >= 60) enter(State.FIGHT);
+                if (stateTicks == 36) {
+                    Waves.spawn(this, boss, boss.position(), 10, 5, 1.8, .9);
+                    vfx.sound(boss.position(), Sound.ENTITY_GENERIC_EXPLODE, 2f, .5f);
+                    vfx.particle(Particle.EXPLOSION_EMITTER, boss.position().add(0, 2, 0), 1, 0, 0);
+                }
+                if (stateTicks >= 56) enter(State.FIGHT);
             }
             case STAGGERED -> {
                 if (stateTicks % 5 == 0) {
@@ -363,7 +460,21 @@ public final class Encounter implements Battlefield {
         }
         if (state == State.DONE) return;
         if (state != State.INTRO && state != State.DYING) {
-            if (age % 20 == 0) scale();
+            if (age % 20 == 0) {
+                scale();
+                regenerate();
+            }
+            if (age % 5 == 0) aura();
+            if (age % 10 == 0) {
+                if (state == State.FIGHT && (attack == null || attack instanceof SprintMove)
+                        && boss.unstuck(centre, radius())) {
+                    poof(boss.position());
+                }
+                if (state == State.FIGHT) trample();
+                for (Fighter f : elites) {
+                    if (!eliteAttacks.containsKey(f) && state != State.SUMMONING) f.unstuck(centre, radius());
+                }
+            }
             elites();
             phases();
             empty();
@@ -386,38 +497,16 @@ public final class Encounter implements Battlefield {
 
     private void intro() {
         int t = stateTicks;
-        Location at = centre();
-        if (t == 1) {
-            announce("fight.intro-title", "fight.intro-sub", 60);
-            vfx.sound(at, Sound.ENTITY_WARDEN_EMERGE, 3f, .6f);
-        }
-        if (t % 20 == 0 && t < 130) vfx.sound(at, Sound.ENTITY_WARDEN_HEARTBEAT, 3f, .6f + t / 300f);
-        if (t < 120 && t % 2 == 0) {
-            vfx.spiral(at, 4 - t / 40.0, 5, t, Vfx.GOLD);
-            vfx.spiral(at, 5 - t / 40.0, 3, -t, Vfx.DARK);
-        }
-        if (t > 30 && t < 90 && t % 5 == 0) vfx.ring(at, (t - 30) / 6.0, Vfx.ORANGE);
-        if (t == 40 || t == 70) Waves.spawn(this, boss, at, 9, 0, 0, .5 + (t - 40) / 100.0);
-        if (t >= 70 && t <= 120) boss.reveal((t - 70) / 50f);
-        if (t == 121) {
-            boss.reveal(1);
-            vfx.particle(Particle.TOTEM_OF_UNDYING, at.clone().add(0, 3, 0), 80, 1.5, .4);
-        }
-        if (t == 130) {
-            boss.play(Clip.SLAM);
-            vfx.sound(at, Sound.ENTITY_HORSE_ANGRY, 3f, .5f);
-        }
-        if (t == 130 + Clip.SLAM_IMPACT) {
-            announce("fight.title", "fight.subtitle", 50);
-            vfx.sound(at, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 3f, .5f);
-            vfx.sound(at, Sound.ENTITY_ENDER_DRAGON_GROWL, 2f, .7f);
-            vfx.cloud(Vfx.GOLD, at.clone().add(0, 1, 0), 120, 3);
-            Waves.spawn(this, boss, at, 13, 0, 0, 1.2);
-        }
+        if (t == 1) announce("fight.intro-title", "fight.intro-sub", 70);
+        ritual.tick(t);
+        if (t == 212 + Clip.SLAM_IMPACT) announce("fight.title", "fight.subtitle", 50);
         if (t >= INTRO_TICKS) {
+            ritual.remove();
             targets().forEach(p -> counted.add(p.getUniqueId()));
             scaledFor = players();
             health = newPool(scaledFor);
+            lastHurt = age;
+            boss.place(centre);
             boss.reveal(1);
             boss.spawnHitbox();
             enter(State.FIGHT);
@@ -440,7 +529,8 @@ public final class Encounter implements Battlefield {
     }
 
     private void fight() {
-        float speed = (float) ((health.phase() >= 3 ? 1.25 : 1) * Math.min(1.25, frenzy));
+        int phase = health.phase();
+        float speed = (float) (Math.min(1.35, 1.05 + .045 * (phase - 1)) * Math.min(1.2, frenzy));
         if (punish > 0) punish--;
         if (attack != null) {
             boolean movement = attack.movementOnly();
@@ -448,12 +538,11 @@ public final class Encounter implements Battlefield {
                 attack = null;
                 if (state != State.FIGHT) return;
                 if (movement) {
-                    recovery = 8;
+                    recovery = 3;
                 } else {
-                    int base = health.phase() == 3 ? 20 : health.phase() == 2 ? 70 : 40;
-                    recovery = (int) (base * difficulty.recoveryFactor());
-                    punish = Math.min(20, recovery); // always at least this long to hit back
-                    sprintNext = random.nextDouble() < difficulty.sprintChance();
+                    recovery = Math.max(6, (int) ((28 - 2 * phase) * difficulty.recoveryFactor()));
+                    punish = Math.min(12, recovery); // always at least this long to hit back
+                    sprintNext |= random.nextDouble() < difficulty.sprintChance();
                 }
                 boss.play(Clip.IDLE);
             }
@@ -488,29 +577,28 @@ public final class Encounter implements Battlefield {
         }
         if (recovery > 0) {
             recovery--;
-            if (recovery < 15) boss.face(to, 6);
+            boss.face(to, 8);
             return; // the punish window: Bobby stands still
         }
+        boolean high = antiAir || someoneHigh(targets);
+        if (high && selector.ready(AttackType.SKY_KICK, age) && begin(AttackType.SKY_KICK, target, speed)) {
+            antiAir = false;
+            return;
+        }
         double run = settings.runSpeed * 1.5 * Math.min(1.3, frenzy);
-        if (sprintNext || distance > 18) {
+        if ((sprintNext && distance > 4) || distance > 16) {
             sprintNext = false;
             attack = new SprintMove(this, boss, target, run);
             return;
         }
-        AttackType type = selector.choose(age, distance, health.phase(), behindTicks > 30,
-                close.size() >= Math.max(3, players() / 4));
-        boolean aimed = type == AttackType.HOOF_SLAM || type == AttackType.STAMPEDE || type == AttackType.FRACTURE;
+        var allowed = settings.phaseAttacks.get(phase);
+        AttackType type = selector.choose(age, distance, allowed, behindTicks > 20,
+                close.size() >= Math.max(3, players() / 4), false);
+        boolean aimed = type == AttackType.HOOF_SLAM || type == AttackType.STAMPEDE || type == AttackType.FRACTURE
+                || type == AttackType.BITE;
         // moving behind him must be punished by the kick, so only turn when not about to kick
-        if (type != AttackType.REAR_KICK) boss.face(to, health.phase() == 3 ? 14 : 10);
-        if (type != null && (!aimed || facing(to))) {
-            // fewer arena-wide threats while the elites fight
-            if (health.phase() == 2 && type != AttackType.HOOF_SLAM && type != AttackType.REAR_KICK
-                    && type != AttackType.CYCLONE && type != AttackType.NEIGH) {
-                type = selector.ready(AttackType.HOOF_SLAM, age) && distance <= AttackType.HOOF_SLAM.maxRange
-                        ? AttackType.HOOF_SLAM : null;
-            }
-            if (type != null && begin(type, target, speed)) return;
-        }
+        if (type != AttackType.REAR_KICK) boss.face(to, 16);
+        if (type != null && (!aimed || facing(to)) && begin(type, target, speed)) return;
         approach(to, distance);
     }
 
@@ -527,7 +615,7 @@ public final class Encounter implements Battlefield {
             boss.play(facing(to) ? Clip.IDLE : Clip.TURN);
             return;
         }
-        boolean run = distance > 12 || health.phase() == 3;
+        boolean run = distance > 7 || health.phase() >= 5;
         double pace = (run ? settings.runSpeed : settings.walkSpeed) * Math.min(1.3, frenzy);
         if (move(pace)) {
             boss.play(distance > 16 ? Clip.GALLOP : run ? Clip.TROT : Clip.WALK);
@@ -566,9 +654,9 @@ public final class Encounter implements Battlefield {
         var cfg = settings.attacks.get(type);
         Attack next = switch (type) {
             case HOOF_SLAM -> new SlamAttack(this, boss, cfg.damage(), cfg.knockback(), cfg.range(),
-                    health.phase() == 3 ? 10 : 30, speed);
+                    health.phase() >= 5 ? 6 : 16, speed);
             case STAMPEDE -> new ChargeAttack(this, boss, target, cfg.damage(), cfg.knockback(), cfg.range(),
-                    settings.runSpeed * 2.6, health.phase() == 3 ? 15 : 35, true, speed);
+                    settings.runSpeed * 2.6, health.phase() >= 5 ? 8 : 18, true, speed);
             case REAR_KICK -> new KickAttack(this, boss, cfg.damage(), cfg.knockback(), cfg.range(), speed);
             case FRACTURE -> new FractureAttack(this, boss, target, cfg.damage(), cfg.knockback(), cfg.range(),
                     Scaling.cracks(players()), speed);
@@ -581,6 +669,7 @@ public final class Encounter implements Battlefield {
             case CORRAL -> new CorralAttack(this, boss, target, cfg.damage(), cfg.knockback(), cfg.range(), speed);
             case LEAP -> LeapAttack.plan(this, boss, target, cfg.damage(), cfg.knockback(), cfg.range(), speed);
             case SUMMON -> null;
+            default -> Arsenal.create(type, this, boss, target, cfg.damage(), cfg.knockback(), cfg.range(), speed);
         };
         selector.used(type, age);
         if (next == null) return false;
@@ -590,23 +679,18 @@ public final class Encounter implements Battlefield {
     }
 
     private void phases() {
-        if (state != State.FIGHT || (attack != null && !attack.movementOnly())) return;
-        if (health.summonPending()) {
+        if (state != State.FIGHT) return;
+        // a new phase interrupts whatever he was doing, except a jump in mid-air
+        if (health.phase() > shownPhase && (attack == null || attack.movementOnly()
+                || !(attack instanceof LeapAttack))) {
+            transition();
+        } else if (health.summonPending() && elites.isEmpty()) {
             startSummon();
-        } else if (health.phase() == 3 && shownPhase < 3) {
-            shownPhase = 3;
-            attack = null;
-            boss.enrage();
-            boss.play(Clip.ENRAGE);
-            enter(State.ENRAGING);
-            announce("fight.enrage-title", null, 40);
-            vfx.sound(boss.position(), Sound.ENTITY_WARDEN_ROAR, 3f, .8f);
         }
     }
 
     private void startSummon() {
         if (!elites.isEmpty()) return;
-        shownPhase = Math.max(shownPhase, 2);
         attack = null;
         enter(State.SUMMONING);
         boss.play(Clip.SUMMON);
@@ -836,7 +920,7 @@ public final class Encounter implements Battlefield {
     }
 
     private void bars() {
-        if (state == State.INTRO && stateTicks < 130 + Clip.SLAM_IMPACT) return;
+        if (state == State.INTRO && stateTicks < 212 + Clip.SLAM_IMPACT) return;
         List<Player> audience = audience();
         bars.entrySet().removeIf(e -> {
             Player p = Bukkit.getPlayer(e.getKey());
@@ -844,7 +928,7 @@ public final class Encounter implements Battlefield {
             if (p != null) p.hideBossBar(e.getValue());
             return true;
         });
-        String phase = state == State.INTRO ? "hud.intro" : state == State.DYING ? "hud.dying" : "hud.phase" + health.phase();
+        String phase = state == State.INTRO ? "hud.intro" : state == State.DYING ? "hud.dying" : "name.phase." + health.phase();
         for (Player p : audience) {
             var name = plugin.lang().get(p, "hud.boss", plugin.lang().plain(p, phase));
             if (!elites.isEmpty()) {
@@ -855,7 +939,8 @@ public final class Encounter implements Battlefield {
                 name = name.append(net.kyori.adventure.text.Component.text("  "))
                         .append(plugin.lang().get(p, "hud.frenzy"));
             }
-            var colour = health.phase() == 3 ? BossBar.Color.RED : health.reduction() > 0 ? BossBar.Color.PURPLE
+            var colour = health.reduction() > 0 ? BossBar.Color.PURPLE : health.phase() >= 7 ? BossBar.Color.RED
+                    : health.phase() >= 5 ? BossBar.Color.PINK : health.phase() >= 3 ? BossBar.Color.WHITE
                     : BossBar.Color.YELLOW;
             BossBar bar = bars.get(p.getUniqueId());
             if (bar == null) {
@@ -883,8 +968,13 @@ public final class Encounter implements Battlefield {
         eliteAttacks.clear();
         elites.forEach(Fighter::remove);
         elites.clear();
+        ritual.remove();
         health.forcePhase(phase);
-        shownPhase = phase == 3 ? 2 : 1;
+        clearEffects();
+        boss.place(centre);
+        boss.unstuck(centre, radius());
+        lastHurt = age;
+        shownPhase = health.phase() - 1;
         enter(State.FIGHT);
     }
 
@@ -897,6 +987,7 @@ public final class Encounter implements Battlefield {
 
     /** Removes everything this encounter created. Safe to call more than once. */
     public void dispose() {
+        ritual.remove();
         clearEffects();
         boss.remove();
         elites.forEach(Fighter::remove);

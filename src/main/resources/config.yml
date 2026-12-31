@@ -54,18 +54,26 @@ difficulty:
     elite-health-per-extra-player: preset
     dodge-cooldown-ticks: preset
     sprint-chance: preset
+    # fraction of max health per second: after 6 s without a hit, and during combat
+    regen-per-second-idle: preset
+    regen-per-second-in-combat: preset
+    # how much of a mace smash from a fall counts
+    smash-damage-factor: preset
 
 boss:
   # 1.0 = ordinary horse
   scale: 2.2
-  walk-speed: 0.26
-  run-speed: 0.5
+  walk-speed: 0.32
+  run-speed: 0.62
 
 phases:
-  summon-at: 0.65
-  enrage-at: 0.30
+  # health fraction at which phases 2 to 8 begin. Phase 4 calls the elite clones.
+  thresholds: [0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125]
   damage-reduction-while-elites-live: 0.6
   guardian-extra-reduction: 0.25
+  # optional: replace the attack set of a phase, e.g.
+  # attacks:
+  #   1: [hoof_slam, stampede, bite]
 
 attacks:
   hoof_slam: {damage: 11, range: 11, cooldown-seconds: 7, knockback: 1.0}
@@ -80,6 +88,29 @@ attacks:
   neigh: {damage: 8, range: 18, cooldown-seconds: 17, knockback: 1.8}
   # range is the radius of the ring
   corral: {damage: 13, range: 10, cooldown-seconds: 22, knockback: 0.9}
+  beam: {damage: 9, range: 28, cooldown-seconds: 10, knockback: 1.2}
+  sweep_beam: {damage: 10, range: 18, cooldown-seconds: 18, knockback: 1.2}
+  mines: {damage: 9, range: 2.2, cooldown-seconds: 16, knockback: 1.0}
+  checkerboard: {damage: 10, range: 20, cooldown-seconds: 17, knockback: 0.8}
+  donut: {damage: 11, range: 16, cooldown-seconds: 13, knockback: 1.4}
+  rings: {damage: 9, range: 20, cooldown-seconds: 15, knockback: 1.0}
+  chain_spark: {damage: 8, range: 7, cooldown-seconds: 12, knockback: 0.6}
+  magnet: {damage: 11, range: 9, cooldown-seconds: 16, knockback: 1.6}
+  tail_whip: {damage: 9, range: 8, cooldown-seconds: 6, knockback: 1.8}
+  bite: {damage: 8, range: 8, cooldown-seconds: 4.5, knockback: 0.8}
+  triple_stomp: {damage: 8, range: 14, cooldown-seconds: 14, knockback: 1.1}
+  boomerang: {damage: 9, range: 22, cooldown-seconds: 11, knockback: 1.2}
+  pillars: {damage: 10, range: 28, cooldown-seconds: 11, knockback: 1.0}
+  hay_barrage: {damage: 10, range: 3, cooldown-seconds: 12, knockback: 1.0}
+  dust_storm: {damage: 4, range: 6, cooldown-seconds: 25, knockback: 0.3}
+  stack: {damage: 22, range: 5, cooldown-seconds: 17, knockback: 1.0}
+  ghost_herd: {damage: 10, range: 30, cooldown-seconds: 21, knockback: 1.5}
+  spikes: {damage: 9, range: 2.2, cooldown-seconds: 13, knockback: 0.6}
+  orbs: {damage: 9, range: 12, cooldown-seconds: 18, knockback: 1.2}
+  wall_wave: {damage: 12, range: 26, cooldown-seconds: 19, knockback: 1.6}
+  crown_rain: {damage: 8, range: 2, cooldown-seconds: 17, knockback: 0.5}
+  ember_trail: {damage: 6, range: 2, cooldown-seconds: 18, knockback: 0.2}
+  sky_kick: {damage: 12, range: 40, cooldown-seconds: 3.5, knockback: 1.4}
 
 elites:
   swift: {health: 45, scale: 1.15, speed: 0.42, damage: 5}

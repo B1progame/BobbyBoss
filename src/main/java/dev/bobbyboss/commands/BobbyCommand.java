@@ -139,7 +139,7 @@ public final class BobbyCommand implements TabExecutor {
             }
             case "attack" -> attack(sender, fight, value);
             case "phase" -> {
-                int phase = value.equals("1") ? 1 : value.equals("2") ? 2 : value.equals("3") ? 3 : 0;
+                int phase = value.matches("[1-8]") ? Integer.parseInt(value) : 0;
                 if (fight == null) send(sender, "cmd.no-fight");
                 else if (phase == 0) send(sender, "cmd.bad-number");
                 else {
@@ -268,7 +268,7 @@ public final class BobbyCommand implements TabExecutor {
                 case "attack" -> names(AttackType.values());
                 case "animation" -> names(Clip.values());
                 case "model" -> names(Variant.values());
-                case "phase" -> Stream.of("1", "2", "3");
+                case "phase" -> Stream.of("1", "2", "3", "4", "5", "6", "7", "8");
                 case "reset" -> Stream.of("confirm");
                 case "givearmor" -> Bukkit.getOnlinePlayers().stream().map(Player::getName);
                 default -> Stream.empty();
