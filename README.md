@@ -47,7 +47,11 @@ single players (several at once in big groups). The elites have 15 attacks betwe
 with him, and five more they perform **together** about every 20 seconds while at least two live:
 united charge, golden cage, turning beam square, united quake, herd and strike. Every attack shows a
 warning on the floor or a sight line. Attack names, hints and titles in chat are off
-(`visuals.combat-texts`).
+(`visuals.combat-texts`). The phase title is separate and on by default (`visuals.phase-titles`), and a line
+beneath the boss bar says when he is vulnerable, protected by his elites or changing phase.
+
+Every attack has its own particle shape, colour, sound and body motion. Fighting him to victory (dealing
+damage) and being the winner each give a vanilla advancement, in the player's language; test fights give none.
 
 Halfway through every phase except the fourth he goes on a rampage and is then winded for a few
 seconds. From phase 5, with four or more players, a clone comes back to help him.
