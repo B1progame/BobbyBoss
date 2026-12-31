@@ -1,4 +1,4 @@
-# BobbyBoss 0.1.0-alpha - The Ten-Thousandth Clone
+# BobbyBoss 1.0.0 - The Ten-Thousandth Clone
 
 A Paper raid boss for vanilla Java clients: no mods, no resource pack, no other plugins. Bedrock players
 via Geyser see a plain horse instead of the model; see [docs/BEDROCK.md](docs/BEDROCK.md).
@@ -12,7 +12,7 @@ German and English, chosen per player.
 Paper **26.3** and **Java 25**. No other version is supported or verified.
 
 ## Install
-1. Put `BobbyBoss-0.1.0-alpha.jar` in `plugins/`.
+1. Put `BobbyBoss-1.0.0.jar` in `plugins/`.
 2. Start the server. `config.yml` and `lang/` are created in `plugins/BobbyBoss/`.
 3. Optional: stand in an open, flat area, open `/bobby admin` and click **Set arena here**.
 
@@ -176,3 +176,5 @@ colours. They are **not** Minecraft screenshots.
 
 ## Credits
 Created by **B1progame**.
+
+The Bedrock display extension in `bedrock-addon/` is a separate work under AGPL-3.0; see its LICENSE.

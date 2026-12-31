@@ -1,8 +1,8 @@
-# Test report - 0.1.0-alpha
+# Test report - 1.0.0
 
 Paper 26.3 build 278, Java 25, a throwaway offline server on 127.0.0.1. "Client" is a protocol 777 bot that
 logs in, moves and reads its own health; "stand-ins" are server-side fake players. Nobody has played this
-with eyes on a screen except the user's two Bedrock photos, so looks, feel and balance are unverified.
+with eyes on a screen apart from two Bedrock photos from a playtest, so looks, feel and balance are unverified.
 
 ## Every request and how it was checked
 **S** = verified on the server, **T** = unit test or render only, **N** = not verifiable here.
@@ -30,7 +30,7 @@ with eyes on a screen except the user's two Bedrock photos, so looks, feel and b
 | German and English | T | key parity test |
 | Old configuration upgraded | S | first version's file: backed up, kill goal kept |
 | Credits B1progame | T | in menu and plugin.yml |
-| Bedrock: rotation, lighting, smoothness, drop | N | fixed from the pack maths and the user's photos; no Bedrock client here |
+| Bedrock: rotation, lighting, smoothness, drop | N | fixed from the pack maths and playtest photos; no Bedrock client here |
 | Never despawns; does not stay stuck in blocks | T | handled in code; not provoked in this round |
 | Regeneration | T | unit tests for the healing limits |
 | Runs on Paper 26.3 | S | build 278 |
@@ -46,7 +46,7 @@ with eyes on a screen except the user's two Bedrock photos, so looks, feel and b
 | phase 8 | 15.7-19.0 | 128 | 42 % / 41 % |
 
 MSPT must stay under 50. The second run had the Geyser jar installed, but Geyser shuts itself down here,
-so **Geyser's cost is not measured**. No Bedrock client was connected. The 99 % CPU the user saw was not
+so **Geyser's cost is not measured**. No Bedrock client was connected. A reported 99 % CPU on a hosted server was not
 reproduced.
 
 ## ZIP check
