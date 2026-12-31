@@ -29,10 +29,26 @@ public final class Advancements {
         this.plugin = plugin;
     }
 
+    private static final String KILLS = "kills_";
+
     public void register() {
         for (Language language : Language.values()) {
             load(language, FOUGHT);
             load(language, SLAYER);
+            for (long n : plugin.settings().killAdvancements) load(language, KILLS + n);
+        }
+    }
+
+    /** Personal kill tiers. Called on every counted kill and on join, so old saves are caught up. */
+    public void kills(Player p) {
+        long mine = plugin.store().state().lifetime.getOrDefault(p.getUniqueId(), 0L);
+        Language language = plugin.lang().language(p);
+        for (long n : plugin.settings().killAdvancements) { // ascending: parents first
+            if (n > mine) break;
+            String id = KILLS + n;
+            if (has(p, id)) continue;
+            Advancement advancement = load(language, id);
+            if (advancement != null) p.getAdvancementProgress(advancement).awardCriteria("done");
         }
     }
 
@@ -46,15 +62,29 @@ public final class Advancements {
         Advancement existing = Bukkit.getAdvancement(key);
         if (existing != null) return existing;
         boolean slayer = id.equals(SLAYER);
+        boolean kills = id.startsWith(KILLS);
+        long n = kills ? Long.parseLong(id.substring(KILLS.length())) : 0;
+        boolean half = kills && n == plugin.settings().requiredKills / 2;
+        List<Long> tiers = plugin.settings().killAdvancements;
+        String icon = slayer ? "golden_horse_armor" : !kills ? "saddle" : half ? "golden_apple"
+                : n <= 1 ? "wheat" : n < 1000 ? "lead" : n < 2500 ? "iron_horse_armor" : "diamond_horse_armor";
         Map<String, Object> display = new LinkedHashMap<>();
-        display.put("icon", Map.of("id", slayer ? "minecraft:golden_horse_armor" : "minecraft:saddle"));
-        display.put("title", text(language, id + ".title"));
-        display.put("description", text(language, id + ".description"));
-        display.put("frame", slayer ? "challenge" : "goal");
+        display.put("icon", Map.of("id", "minecraft:" + icon));
+        if (kills) {
+            String tier = half ? "half" : n == 1 || n == 100 || n == 1000 || n == 2500 ? String.valueOf(n) : "other";
+            display.put("title", text(language, "kills_" + tier + ".title", n));
+            display.put("description", text(language, "kills_" + tier + ".description", n));
+        } else {
+            display.put("title", text(language, id + ".title", 0));
+            display.put("description", text(language, id + ".description", 0));
+        }
+        display.put("frame", slayer || half ? "challenge" : kills ? "task" : "goal");
         display.put("show_toast", true);
         display.put("announce_to_chat", true);
         Map<String, Object> json = new LinkedHashMap<>();
-        if (slayer) json.put("parent", key(language, FOUGHT).toString());
+        int tier = kills ? tiers.indexOf(n) : -1;
+        String parent = slayer ? FOUGHT : tier > 0 ? KILLS + tiers.get(tier - 1) : null;
+        if (parent != null && load(language, parent) != null) json.put("parent", key(language, parent).toString());
         else display.put("background", "minecraft:gui/advancements/backgrounds/husbandry");
         json.put("display", display);
         json.put("criteria", Map.of("done", Map.of("trigger", "minecraft:impossible")));
@@ -67,8 +97,9 @@ public final class Advancements {
         }
     }
 
-    private Map<String, String> text(Language language, String key) {
-        return Map.of("text", plugin.lang().raw(language, "advancement." + key));
+    private Map<String, String> text(Language language, String key, long number) {
+        String amount = java.text.NumberFormat.getIntegerInstance(language.locale).format(number);
+        return Map.of("text", plugin.lang().raw(language, "advancement." + key).replace("{0}", amount));
     }
 
     /** Remembers who earned what, so that somebody who is offline gets it when they join. */

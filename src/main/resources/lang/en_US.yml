@@ -316,3 +316,21 @@ advancement:
   slayer:
     title: "Bobby Slayer"
     description: "You were the one who bested Bobby"
+  kills_1:
+    title: "A Clone Down"
+    description: "Your first counted Bobby clone"
+  kills_100:
+    title: "Clone Hunter"
+    description: "Defeat {0} Bobby clones yourself"
+  kills_1000:
+    title: "Clone Reaper"
+    description: "Defeat {0} Bobby clones yourself"
+  kills_2500:
+    title: "A Quarter Legend"
+    description: "Defeat {0} Bobby clones yourself"
+  kills_half:
+    title: "Half the Herd"
+    description: "Defeat {0} clones yourself - half of all it takes"
+  kills_other:
+    title: "{0} Clones"
+    description: "Defeat {0} Bobby clones yourself"

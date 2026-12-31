@@ -18,6 +18,8 @@ progression:
   worlds: []
   # message texts live in lang/*.yml under "milestone"
   milestones: [1, 100, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 9999, 10000]
+  # personal advancements for a player's own counted kills, over all runs; "half" is half of required-kills
+  kill-advancements: [1, 100, 1000, 2500, half]
 
 arena:
   # set with /bobby admin setarena. Empty world = spawn near the player who finished the counter.

@@ -93,6 +93,7 @@ public final class Settings {
     public final double safeFallBonus;
     public final boolean frostWalker;
     public final boolean combatTexts;
+    public final List<Long> killAdvancements;
     public final boolean phaseTitles;
     public final BedrockMode bedrockMode;
     public final List<String> bedrockNames;
@@ -126,6 +127,16 @@ public final class Settings {
             }
         }
         milestones = List.copyOf(marks);
+        var tiers = new java.util.TreeSet<Long>();
+        for (String s : strings("progression.kill-advancements", List.of("1", "100", "1000", "2500", "half"))) {
+            try {
+                long n = s.trim().equalsIgnoreCase("half") ? Math.max(1, requiredKills / 2) : Long.parseLong(s.trim());
+                if (n > 0) tiers.add(n);
+            } catch (NumberFormatException e) {
+                warn.accept("progression.kill-advancements: not a number or half: " + s);
+            }
+        }
+        killAdvancements = List.copyOf(tiers);
         difficulty = difficulty();
         scale = num("boss.scale", 2.2, .8, 4);
         walkSpeed = num("boss.walk-speed", .32, .02, 1);

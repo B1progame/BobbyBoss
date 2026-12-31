@@ -261,4 +261,17 @@ class LogicTest {
         var loaded = dev.bobbyboss.core.progress.ProgressState.fromMap(state.toMap());
         assertEquals(java.util.List.of("fought", "slayer"), loaded.pendingAdvancements.get(id));
     }
+
+    @Test
+    void lifetimeKillsSurviveARestartOfTheCounterAndOldSaves() {
+        var state = new dev.bobbyboss.core.progress.ProgressState();
+        var id = java.util.UUID.randomUUID();
+        state.contributions.put(id, 120L);
+        var old = state.toMap();
+        old.remove("lifetime");
+        var loaded = dev.bobbyboss.core.progress.ProgressState.fromMap(old);
+        assertEquals(120L, loaded.lifetime.get(id));
+        loaded.reset();
+        assertEquals(120L, loaded.lifetime.get(id));
+    }
 }

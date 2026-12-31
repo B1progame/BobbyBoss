@@ -66,6 +66,7 @@ public final class ProgressListener implements Listener {
         state.names.put(killer.getUniqueId(), killer.getName());
         var result = state.recordKill(killer.getUniqueId(), horse, required, plugin.settings().milestones);
         if (!result.counted()) return;
+        plugin.rewards().advancements().kills(killer);
         if (!state.notificationsOff.contains(killer.getUniqueId())) {
             var locale = plugin.lang().language(killer) == dev.bobbyboss.core.text.Catalog.Language.DE
                     ? Locale.GERMANY : Locale.US;

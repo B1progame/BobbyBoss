@@ -316,3 +316,21 @@ advancement:
   slayer:
     title: "Bobby-Bezwinger"
     description: "Du hast Bobby bezwungen"
+  kills_1:
+    title: "Ein Klon weniger"
+    description: "Dein erster gezählter Bobby-Klon"
+  kills_100:
+    title: "Klonjäger"
+    description: "Besiege selbst {0} Bobby-Klone"
+  kills_1000:
+    title: "Klonschnitter"
+    description: "Besiege selbst {0} Bobby-Klone"
+  kills_2500:
+    title: "Viertel-Legende"
+    description: "Besiege selbst {0} Bobby-Klone"
+  kills_half:
+    title: "Die halbe Herde"
+    description: "Besiege selbst {0} Klone - die Hälfte von allen"
+  kills_other:
+    title: "{0} Klone"
+    description: "Besiege selbst {0} Bobby-Klone"

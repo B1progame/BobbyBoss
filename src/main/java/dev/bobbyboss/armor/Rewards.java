@@ -23,6 +23,11 @@ public final class Rewards implements Listener {
         this.plugin = plugin;
         this.advancements = new Advancements(plugin);
         advancements.register();
+        Bukkit.getScheduler().runTask(plugin, () -> Bukkit.getOnlinePlayers().forEach(advancements::kills));
+    }
+
+    public Advancements advancements() {
+        return advancements;
     }
 
     /** test fights have no encounter state to complete, only a reward to record. */
@@ -92,6 +97,7 @@ public final class Rewards implements Listener {
             if (!p.isOnline()) return;
             deliver(p);
             advancements.deliver(p);
+            advancements.kills(p);
             if (plugin.store().state().pendingArmor.containsKey(p.getUniqueId())) {
                 plugin.lang().send(p, "chat.armor-waiting");
             }

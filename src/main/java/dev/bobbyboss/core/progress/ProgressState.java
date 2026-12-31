@@ -19,6 +19,8 @@ public final class ProgressState {
     /** Null unless a real fight is under way or waiting to be resumed. */
     public SavedFight fight;
     public final Map<UUID, Long> contributions = new HashMap<>();
+    /** Every counted kill a player ever made; unlike contributions it survives a counter restart. */
+    public final Map<UUID, Long> lifetime = new HashMap<>();
     public final Map<UUID, String> names = new HashMap<>();
     public final Map<UUID, String> languages = new HashMap<>();
     public final Set<UUID> hudHidden = new HashSet<>();
@@ -45,6 +47,7 @@ public final class ProgressState {
         long before = kills;
         kills++;
         contributions.merge(player, 1L, Long::sum);
+        lifetime.merge(player, 1L, Long::sum);
         return new KillResult(true, kills, checkGoal(required, player), crossed(before, kills, milestones));
     }
 
@@ -108,6 +111,7 @@ public final class ProgressState {
         if (triggeredBy != null) m.put("triggered-by", triggeredBy.toString());
         if (fight != null) m.put("fight", fight.toMap());
         m.put("contributions", keys(contributions));
+        m.put("lifetime", keys(lifetime));
         m.put("names", keys(names));
         m.put("languages", keys(languages));
         m.put("hud-hidden", hudHidden.stream().map(UUID::toString).toList());
@@ -132,6 +136,9 @@ public final class ProgressState {
         if (m.get("encounter") != null) s.encounterId = m.get("encounter").toString();
         if (m.get("triggered-by") != null) s.triggeredBy = UUID.fromString(m.get("triggered-by").toString());
         map(m.get("contributions")).forEach((k, v) -> s.contributions.put(k, ((Number) v).longValue()));
+        map(m.get("lifetime")).forEach((k, v) -> s.lifetime.put(k, ((Number) v).longValue()));
+        // saves from before lifetime kills were kept: what is in the current count is the least they made
+        s.contributions.forEach((k, v) -> s.lifetime.merge(k, v, Math::max));
         map(m.get("names")).forEach((k, v) -> s.names.put(k, v.toString()));
         map(m.get("languages")).forEach((k, v) -> s.languages.put(k, v.toString()));
         map(m.get("pending-armor")).forEach((k, v) -> s.pendingArmor.put(k,
