@@ -133,6 +133,7 @@ final class HoofMeteor implements Effect {
             double[] p = path(flying);
             Location at = spot.clone().add(p[0], p[1] + radius * .3, p[2]);
             vfx.particle(Particle.FLAME, at, 14, radius * .25, .02);
+            dev.bobbyboss.bedrock.Bedrock.marker(at, radius);
             vfx.particle(Particle.LARGE_SMOKE, at.clone().add(p[0] * .08, p[1] * .08, p[2] * .08), 6, radius * .2, .01);
         }
         if (age == IMPACT) burst();

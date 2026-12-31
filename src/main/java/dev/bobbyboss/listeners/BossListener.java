@@ -51,7 +51,10 @@ public final class BossListener implements Listener {
             if (hit.getDamager() instanceof Player p) attacker = p;
             else if (hit.getDamager() instanceof Projectile pr && pr.getShooter() instanceof Player p) attacker = p;
         }
-        if (fighter == null || attacker == null || event.isCancelled()) {
+        // the stand-in shares the hitbox's place: a sweeping blow must not count twice
+        boolean doubled = fighter != null && fighter.hasStandIn()
+                && event.getCause() == EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK;
+        if (fighter == null || attacker == null || event.isCancelled() || doubled) {
             event.setCancelled(true); // environment damage never counts
             return;
         }

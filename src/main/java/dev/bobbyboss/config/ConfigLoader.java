@@ -20,7 +20,8 @@ public final class ConfigLoader {
     public static final int VERSION = 5;
     /** Choices that survive a migration; everything else takes the new defaults. */
     private static final List<String> KEPT = List.of("progression.required-kills", "progression.horse-colors",
-            "progression.count-tamed-horses", "progression.worlds", "arena", "visuals", "hud", "debug");
+            "progression.count-tamed-horses", "progression.worlds", "arena", "visuals", "hud", "bedrock",
+            "debug");
 
     /** An older config.yml would pin old balance values, so it is backed up and replaced. */
     public static void migrate(BobbyPlugin plugin) {

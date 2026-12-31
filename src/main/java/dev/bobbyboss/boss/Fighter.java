@@ -31,6 +31,7 @@ public final class Fighter {
     private final Location position;
     private Horse body;
     private Interaction head;
+    private Horse standIn;
     private float yaw;
     private float reveal = 1;
     private int age;
@@ -108,7 +109,8 @@ public final class Fighter {
     }
 
     public boolean owns(org.bukkit.entity.Entity e) {
-        return (body != null && body.equals(e)) || (head != null && head.equals(e));
+        return (body != null && body.equals(e)) || (head != null && head.equals(e))
+                || (standIn != null && standIn.equals(e));
     }
 
     public int parts() {
@@ -270,6 +272,12 @@ public final class Fighter {
             body.setFireTicks(0);
             if (head != null && head.isValid()) head.teleport(headSpot());
         }
+        if (standIn != null && standIn.isValid()) {
+            Location at = position();
+            at.setYaw(yaw);
+            standIn.teleport(at);
+            standIn.setFireTicks(0);
+        }
         if (age % 2 == 0) rig.render(position, yaw, pose, reveal);
     }
 
@@ -279,6 +287,52 @@ public final class Fighter {
 
     public boolean modelLost() {
         return !rig.intact();
+    }
+
+    public boolean isStandIn(org.bukkit.entity.Entity e) {
+        return standIn != null && standIn.equals(e);
+    }
+
+    public boolean hasStandIn() {
+        return standIn != null;
+    }
+
+    /** Shows exactly these players an ordinary horse in his place; nobody else ever sees it. */
+    public void standIn(org.bukkit.plugin.Plugin plugin, java.util.List<org.bukkit.entity.Player> viewers) {
+        if (viewers.isEmpty()) {
+            removeStandIn();
+            return;
+        }
+        if (standIn == null || standIn.isDead() || !standIn.isValid()) {
+            removeStandIn();
+            standIn = position.getWorld().spawn(position, Horse.class, CreatureSpawnEvent.SpawnReason.CUSTOM, h -> {
+                tags.mark(h);
+                h.setVisibleByDefault(false);
+                h.addScoreboardTag("bobby_standin");
+                h.customName(net.kyori.adventure.text.Component.text("Bobby"));
+                h.setAdult();
+                h.setColor(Horse.Color.BROWN);
+                h.setStyle(Horse.Style.NONE);
+                h.getInventory().setArmor(new org.bukkit.inventory.ItemStack(org.bukkit.Material.GOLDEN_HORSE_ARMOR));
+                h.setSilent(true);
+                h.setAI(false);
+                h.setGravity(false);
+                h.setCollidable(false);
+                h.setPersistenceRequired(true);
+                h.setCanPickupItems(false);
+                h.setMaximumNoDamageTicks(0);
+                set(h.getAttribute(Attribute.SCALE), scale);
+                set(h.getAttribute(Attribute.KNOCKBACK_RESISTANCE), 1);
+                set(h.getAttribute(Attribute.MAX_HEALTH), 1000);
+                h.setHealth(h.getAttribute(Attribute.MAX_HEALTH).getValue());
+            });
+        }
+        for (var viewer : viewers) viewer.showEntity(plugin, standIn);
+    }
+
+    private void removeStandIn() {
+        if (standIn != null) standIn.remove();
+        standIn = null;
     }
 
     /** Puts back whatever of his entities something else removed. */
@@ -299,6 +353,7 @@ public final class Fighter {
     }
 
     public void remove() {
+        removeStandIn();
         removeHitbox();
         rig.remove();
     }

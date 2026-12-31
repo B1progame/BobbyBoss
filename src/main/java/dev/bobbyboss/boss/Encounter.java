@@ -2,6 +2,7 @@ package dev.bobbyboss.boss;
 
 import dev.bobbyboss.BobbyPlugin;
 import dev.bobbyboss.arena.Ground;
+import dev.bobbyboss.bedrock.Bedrock;
 import dev.bobbyboss.combat.Arsenal;
 import dev.bobbyboss.combat.Attack;
 import dev.bobbyboss.combat.Battlefield;
@@ -280,6 +281,14 @@ public final class Encounter implements Battlefield {
 
     /* damage intake */
 
+    private void standIns() {
+        List<Player> viewers = settings.bedrockStandIn
+                ? audience().stream().filter(p -> Bedrock.is(p, settings.bedrockNames)).toList() : List.of();
+        Bedrock.viewers(viewers);
+        boss.standIn(plugin, viewers);
+        elites.forEach(f -> f.standIn(plugin, viewers));
+    }
+
     public Fighter fighterOf(org.bukkit.entity.Entity entity) {
         if (boss.owns(entity)) return boss;
         for (Fighter f : elites) {
@@ -510,6 +519,7 @@ public final class Encounter implements Battlefield {
             empty();
         }
         if (state == State.DONE) return;
+        if (age % 10 == 1) standIns();
         boss.tick();
         elites.forEach(Fighter::tick);
         tickEffects();
@@ -1123,6 +1133,7 @@ public final class Encounter implements Battlefield {
 
     /** Removes everything this encounter created. Safe to call more than once. */
     public void dispose() {
+        Bedrock.viewers(List.of());
         ritual.remove();
         clearEffects();
         boss.remove();

@@ -88,6 +88,8 @@ public final class Settings {
     public final double safeFallBonus;
     public final boolean frostWalker;
     public final boolean combatTexts;
+    public final boolean bedrockStandIn;
+    public final List<String> bedrockNames;
     public final boolean hudDefault;
     public final boolean debug;
 
@@ -134,6 +136,8 @@ public final class Settings {
         timeoutSeconds = (int) num("encounter.empty-arena-timeout-seconds", 0, 0, 86_400);
         retrySeconds = (int) num("encounter.retry-seconds", 30, 5, 3600);
         combatTexts = bool("visuals.combat-texts", false);
+        bedrockStandIn = bool("bedrock.stand-in", true);
+        bedrockNames = strings("bedrock.players", List.of());
         quality = choice("visuals.quality", Quality.HIGH, Quality.class);
         soundVolume = num("visuals.sound-volume", 1.0, 0, 4);
         attack(AttackType.HOOF_SLAM, 11, 20, 1.0);

@@ -13,6 +13,7 @@ public final class Prop implements Effect {
     private final BlockDisplay display;
     private final IntFunction<Matrix4f> shape;
     private final int life;
+    private final Location origin;
     private int age;
 
     public Prop(Tags tags, Location origin, Material material, int life, IntFunction<Matrix4f> shape) {
@@ -21,6 +22,7 @@ public final class Prop implements Effect {
         Location at = origin.clone();
         at.setYaw(0);
         at.setPitch(0);
+        this.origin = at;
         this.display = at.getWorld().spawn(at, BlockDisplay.class, d -> {
             tags.mark(d);
             d.setBlock(material.createBlockData());
@@ -45,6 +47,12 @@ public final class Prop implements Effect {
         if (age % 2 == 0 && display.isValid()) {
             display.setInterpolationDelay(0);
             display.setTransformation(Transforms.of(shape.apply(age)));
+        }
+        if (age % 3 == 0) {
+            Matrix4f m = shape.apply(age);
+            var centre = m.transformPosition(new org.joml.Vector3f(.5f, .5f, .5f));
+            dev.bobbyboss.bedrock.Bedrock.marker(origin.clone().add(centre.x, centre.y, centre.z),
+                    m.getScale(new org.joml.Vector3f()).length());
         }
         return age < life;
     }
