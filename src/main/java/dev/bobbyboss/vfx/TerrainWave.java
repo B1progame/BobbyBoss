@@ -107,8 +107,7 @@ public final class TerrainWave implements Effect {
                 .rotate(tilt, (float) Math.sin(p.axis), 0, (float) -Math.cos(p.axis))
                 .scale(1.02f)
                 .translate(-.5f, -.5f, -.5f);
-        p.display.setInterpolationDelay(0);
-        p.display.setTransformation(Transforms.of(m));
+        Transforms.apply(p.display, Transforms.of(m));
     }
 
     /** Highest full block with open space above, near the given height. */

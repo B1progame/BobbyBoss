@@ -13,7 +13,7 @@ final class Afterimage implements Effect {
     Afterimage(Tags tags, Fighter source) {
         this.rig = new Rig(tags, source.position(), HorseModel.create(source.variant).reduced(0, 30),
                 (float) source.scale, "YELLOW_STAINED_GLASS");
-        rig.render(source.position(), source.yaw(), source.pose(), 1);
+        rig.render(source.position(), source.yaw(), source.pose(), 1, 2);
     }
 
     @Override

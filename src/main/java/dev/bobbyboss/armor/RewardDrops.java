@@ -24,7 +24,6 @@ import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
-import org.bukkit.entity.Item;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
@@ -167,7 +166,8 @@ public final class RewardDrops implements Listener {
         private Location base;
         private ItemDisplay armour;
         private Interaction click;
-        private Item standIn;
+        /** The armour built from blocks: Bedrock cannot draw an item display. */
+        private final List<BlockDisplay> built = new ArrayList<>();
         private BlockDisplay pillar;
         private final List<BlockDisplay> shoes = new ArrayList<>();
         private final List<BlockDisplay> shafts = new ArrayList<>();
@@ -270,7 +270,7 @@ public final class RewardDrops implements Listener {
             shape(armour, new Vector3f(), new Quaternionf().rotationY((float) spin), new Vector3f(scale));
             vfx.cloud(dust(PALE, 1f), at, 3, .25);
             if (rise < 1) vfx.particle(Particle.END_ROD, at.clone().add(0, -.4, 0), 2, .1, .01);
-            bedrock(at, near);
+            bedrock(at, spin, scale, near);
         }
 
         private void burst() {
@@ -378,28 +378,35 @@ public final class RewardDrops implements Listener {
             }
         }
 
-        /** Bedrock players see no displays; a floating item with the name on it stands in. */
-        private void bedrock(Location at, List<Player> near) {
+        /**
+         * Bedrock cannot draw an item display, so its players get the armour built from gold blocks that
+         * grows, turns and floats exactly like the item does for Java.
+         */
+        private void bedrock(Location at, double spin, float scale, List<Player> near) {
             List<Player> bedrock = near.stream()
                     .filter(p -> Bedrock.is(p, plugin.settings().bedrockNames)).toList();
             if (bedrock.isEmpty()) return;
-            if (standIn == null || !standIn.isValid()) {
-                standIn = at.getWorld().dropItem(at, new ItemStack(Material.GOLDEN_HORSE_ARMOR), i -> {
-                    plugin.tags().mark(i);
-                    i.setCanPlayerPickup(false);
-                    i.setCanMobPickup(false);
-                    i.setUnlimitedLifetime(true);
-                    i.setInvulnerable(true);
-                    i.setGravity(false);
-                    i.setVelocity(new org.bukkit.util.Vector());
-                    i.setVisibleByDefault(false);
-                    i.customName(Component.text(plugin.store().state().names.getOrDefault(drop.winner, "?"),
-                            NamedTextColor.GOLD));
-                    i.setCustomNameVisible(true);
-                });
+            if (built.isEmpty() || built.stream().anyMatch(d -> !d.isValid())) {
+                built.forEach(Entity::remove);
+                built.clear();
+                for (Material m : new Material[] {Material.GOLD_BLOCK, Material.GOLD_BLOCK, Material.GOLD_BLOCK,
+                        Material.BLACK_CONCRETE, Material.GOLD_BLOCK, Material.GOLD_BLOCK}) {
+                    BlockDisplay d = block(at, m);
+                    d.setVisibleByDefault(false);
+                    built.add(d);
+                }
             }
-            standIn.teleport(at);
-            bedrock.forEach(p -> p.showEntity(plugin, standIn));
+            // {x, y, width, height, depth} of body, neck, head, saddle band and two leg guards
+            float[][] shape = {{0, -.05f, .8f, .4f, .34f}, {.36f, .24f, .22f, .42f, .26f}, {.55f, .42f, .36f, .22f, .24f},
+                    {0, -.05f, .16f, .44f, .38f}, {-.28f, -.34f, .18f, .3f, .36f}, {.28f, -.34f, .18f, .3f, .36f}};
+            Quaternionf turn = new Quaternionf().rotationY((float) spin);
+            for (int i = 0; i < built.size(); i++) {
+                float[] q = shape[i];
+                Vector3f corner = new Vector3f(q[0] - q[2] / 2, q[1] - q[3] / 2, -q[4] / 2).mul(scale);
+                built.get(i).teleport(at);
+                shape(built.get(i), turn.transform(corner), turn, new Vector3f(q[2], q[3], q[4]).mul(scale));
+                for (Player p : bedrock) p.showEntity(plugin, built.get(i));
+            }
         }
 
         private BlockDisplay block(Location at, Material material) {
@@ -418,8 +425,7 @@ public final class RewardDrops implements Listener {
         }
 
         private void shape(Display d, Vector3f offset, Quaternionf rotation, Vector3f scale) {
-            d.setInterpolationDelay(0);
-            d.setTransformation(new Transformation(offset, rotation, scale, new Quaternionf()));
+            dev.bobbyboss.model.Transforms.apply(d, new Transformation(offset, rotation, scale, new Quaternionf()));
         }
 
         void remove() {
@@ -428,7 +434,7 @@ public final class RewardDrops implements Listener {
             all.addAll(names.values());
             all.add(armour);
             all.add(click);
-            all.add(standIn);
+            all.addAll(built);
             all.add(pillar);
             for (Entity e : all) {
                 if (e != null) e.remove();
@@ -438,7 +444,7 @@ public final class RewardDrops implements Listener {
             names.clear();
             armour = null;
             click = null;
-            standIn = null;
+            built.clear();
             pillar = null;
         }
     }

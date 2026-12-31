@@ -32,14 +32,19 @@ Do part A first.
 2. Start the server once, stop it.
 3. In `plugins/Geyser-Spigot/config.yml`: under `java:` set `auth-type: floodgate`; leave
    `bedrock: port: 19132` and `transport: nethernet`.
-4. Copy from the zip, keeping the folders:
+4. **Remove every older display file first**, so only one matched set is left: in
+   `plugins/Geyser-Spigot/packs/` any `displays.mcpack` and `GeyserDisplayEntityPack.mcpack`; in
+   `extensions/` any other `GeyserDisplayEntity*.jar`; and the old `geyserdisplayentity/block_meshes.json`.
+   Two packs defining the same entity, or a pack that does not match the meshes, give wrong looks.
+   The set that belongs together: **pack 1.2.0, block_meshes.json 1.2.0, extension 1.0.16-zestian.3**.
+   Then copy from the zip, keeping the folders:
 ```
 plugins/Geyser-Spigot/packs/displays.mcpack
 plugins/Geyser-Spigot/extensions/GeyserDisplayEntity-1.0.16-zestian.3.jar
 plugins/Geyser-Spigot/extensions/geyserdisplayentity/block_meshes.json
 ```
 5. Open the Bedrock port for **TCP and UDP**, then start the server.
-6. The console should show `Enabled extension GeyserDisplayEntity`, `block_meshes.json: pack 1.1.0` and
+6. The console should show `Enabled extension GeyserDisplayEntity`, `block_meshes.json: pack 1.2.0, 70 meshes` and
    `Registered 2 custom entities`.
 7. Join from Bedrock, **accept the resource pack**, and run a test fight from `/bobby admin`.
 
@@ -85,6 +90,7 @@ in `plugins/BobbyBoss/config.yml` and click **Reload config** (Bedrock players t
 | No fight starts | The world must not be on Peaceful; use a flat open area |
 | You take or deal no damage | Creative, god mode, Resistance V or a protection plugin |
 | Lag | `visuals.quality: MEDIUM` or `LOW`, then Reload config |
+| Bedrock: horse black, old colours or wrong shapes | Delete old packs (step 4), restart server; on the device clear the cached pack (Settings → Storage → Resource Packs) |
 | Bedrock: server not found | TCP **and** UDP open, port different from the Java port |
 | Bedrock: "requires 26.4.1" | Use Geyser 2.12.2 build 1352 |
 | Bedrock: cubes instead of blocks / falling blocks | `block_meshes.json` missing or in the wrong folder |
@@ -113,11 +119,14 @@ Zuerst Teil A.
 2. Server einmal starten und wieder stoppen.
 3. In `plugins/Geyser-Spigot/config.yml` unter `java:` `auth-type: floodgate` setzen;
    `bedrock: port: 19132` und `transport: nethernet` so lassen.
-4. Aus der ZIP kopieren (Ordner beibehalten): `packs/displays.mcpack`,
+4. **Zuerst alle alten Display-Dateien löschen**: in `packs/` jede `displays.mcpack` und
+   `GeyserDisplayEntityPack.mcpack`, in `extensions/` jede andere `GeyserDisplayEntity*.jar` und die alte
+   `block_meshes.json`. Zusammen gehören **Pack 1.2.0, block_meshes.json 1.2.0, Erweiterung
+   1.0.16-zestian.3**. Dann aus der ZIP kopieren (Ordner beibehalten): `packs/displays.mcpack`,
    `extensions/GeyserDisplayEntity-1.0.16-zestian.3.jar`,
    `extensions/geyserdisplayentity/block_meshes.json`.
 5. Den Bedrock-Port für **TCP und UDP** öffnen und den Server starten.
-6. In der Konsole stehen `Enabled extension GeyserDisplayEntity`, `block_meshes.json: pack 1.1.0` und
+6. In der Konsole stehen `Enabled extension GeyserDisplayEntity`, `block_meshes.json: pack 1.2.0, 70 meshes` und
    `Registered 2 custom entities`.
 7. Mit Bedrock beitreten, **Ressourcenpaket annehmen**, Testkampf über `/bobby admin`.
 
@@ -161,6 +170,7 @@ Bedrock vergleichen (die drei Balken müssen gleich aussehen). Notlösung: `bedr
 | Kein Kampf startet | Welt nicht auf Friedlich; flache offene Fläche |
 | Kein Schaden | Kreativ, God-Mode, Resistenz V oder ein Schutz-Plugin |
 | Lags | `visuals.quality: MEDIUM` oder `LOW`, dann neu laden |
+| Bedrock: Pferd schwarz oder falsch | Alte Packs löschen (Schritt 4), neu starten; am Gerät unter Einstellungen → Speicher das alte Pack löschen |
 | Bedrock findet den Server nicht | TCP **und** UDP öffnen, anderer Port als Java |
 | Bedrock: "requires 26.4.1" | Geyser 2.12.2 Build 1352 verwenden |
 | Bedrock: falsche oder fallende Blöcke | `block_meshes.json` fehlt oder liegt falsch |

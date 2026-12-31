@@ -45,8 +45,7 @@ public final class Prop implements Effect {
     public boolean tick() {
         age++;
         if (age % 2 == 0 && display.isValid()) {
-            display.setInterpolationDelay(0);
-            display.setTransformation(Transforms.of(shape.apply(age)));
+            Transforms.apply(display, Transforms.of(shape.apply(age)));
         }
         if (age % 3 == 0) {
             Matrix4f m = shape.apply(age);

@@ -19,4 +19,14 @@ public final class Transforms {
         if (scale.x > 1e-5f && scale.y > 1e-5f && scale.z > 1e-5f) m.getUnnormalizedRotation(rotation);
         return new Transformation(m.getTranslation(new Vector3f()), rotation, scale, new Quaternionf());
     }
+
+    /**
+     * Sends a new shape only if it differs. Restarting the interpolation of an unchanged shape makes the
+     * client replay the last movement over and over, which looks like bouncing.
+     */
+    public static void apply(org.bukkit.entity.Display display, org.bukkit.util.Transformation next) {
+        if (display.getTransformation().equals(next)) return;
+        display.setInterpolationDelay(0);
+        display.setTransformation(next);
+    }
 }

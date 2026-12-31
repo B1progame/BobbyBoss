@@ -286,7 +286,9 @@ public final class Fighter {
             standIn.setFireTicks(0);
         }
         // Geyser translates every display update: half as many are sent while a Bedrock player watches
-        if (age % (Bedrock.watching() ? 4 : 2) == 0) rig.render(position, yaw, pose, reveal);
+        // Bobby himself always moves 10 times a second; the clones drop to 5 while a Bedrock player watches
+        int every = Bedrock.watching() && variant != Variant.ORIGINAL ? 4 : 2;
+        if (age % every == 0) rig.render(position, yaw, pose, reveal, every);
     }
 
     public boolean hitboxLost() {

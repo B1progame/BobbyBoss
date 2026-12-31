@@ -18,6 +18,11 @@ import org.joml.Matrix4f;
  */
 public final class Rig {
     private static final int INTERPOLATION = 2;
+    /**
+     * The displays stand this high above his feet, inside his body. Bedrock lights a model by the block its
+     * entity is in, and down at the feet that could be the ground of a slope he had walked up.
+     */
+    private static final double LIFT = 2;
     /** How far the model may walk from its displays before they are moved after it. */
     private static final double LEASH = 4;
     /** Smaller changes than this (blocks) are not worth a packet. */
@@ -35,7 +40,7 @@ public final class Rig {
         this.model = model;
         this.scale = scale;
         this.material = material;
-        this.at = flat(origin);
+        this.at = flat(origin).add(0, LIFT, 0);
         this.last = new Matrix4f[model.cubes().size()];
         for (Cube cube : model.cubes()) {
             var data = block(material != null ? material : cube.material()).createBlockData();
@@ -66,10 +71,11 @@ public final class Rig {
     }
 
     /** reveal below 1 assembles the model from the ground up. */
-    public void render(Location origin, float yaw, Pose pose, float reveal) {
+    public void render(Location origin, float yaw, Pose pose, float reveal, int ticks) {
         Location target = flat(origin);
-        boolean moved = !target.getWorld().equals(at.getWorld()) || target.distanceSquared(at) > LEASH * LEASH;
-        if (moved) at = target;
+        Location anchor = target.clone().add(0, LIFT, 0);
+        boolean moved = !anchor.getWorld().equals(at.getWorld()) || anchor.distanceSquared(at) > LEASH * LEASH;
+        if (moved) at = anchor;
         Matrix4f offset = new Matrix4f().translation((float) (target.getX() - at.getX()),
                 (float) (target.getY() - at.getY()), (float) (target.getZ() - at.getZ()));
         Matrix4f[] matrices = model.pose(pose, true);
@@ -86,8 +92,8 @@ public final class Rig {
             // a re-anchored display must get its new offset together with the teleport
             if (!moved && last[i] != null && last[i].equals(m, UNSEEN)) continue;
             last[i] = m;
-            int smooth = dev.bobbyboss.bedrock.Bedrock.watching() ? 2 * INTERPOLATION : INTERPOLATION;
-            if (d.getInterpolationDuration() != smooth) d.setInterpolationDuration(smooth);
+            // a part glides for exactly as long as it takes the next update to arrive
+            if (d.getInterpolationDuration() != ticks) d.setInterpolationDuration(ticks);
             d.setInterpolationDelay(0);
             d.setTransformation(Transforms.of(m));
         }
