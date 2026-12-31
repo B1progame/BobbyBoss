@@ -63,7 +63,7 @@ See `BEDROCK.md`.
 - Anything seen or heard by a person: model, ritual, VFX, sounds, menus, Bedrock.
 - Whether each attack can actually be dodged by a moving player.
 - A real hour-long fight, balance with humans, long-run performance, the arena radius of 48.
-- Bedrock and Geyser at all.
+- Anything on a real Bedrock client.
 
 ## Known limitations
 - The armour protects the horse wearing it; dropped as an item it can still be destroyed.

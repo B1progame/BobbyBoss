@@ -151,7 +151,7 @@ colours. They are **not** Minecraft screenshots.
 - Never played by a person: look, feel, balance and whether attacks can be dodged are untested.
 - Turning while attacking or a pose such as rearing can still put part of the model into a wall for a
   moment.
-- Bedrock: Geyser was not run and no Bedrock client was used.
+- Bedrock: Geyser 2.12.2 and the display extension start on the server, but no Bedrock client has joined.
 - The reward armour protects the horse wearing it; dropped as an item it can still be destroyed.
 - Entity load: the boss is 128 displays at HIGH and each elite 70, so phase 4 is about 420, above
   the 50-100 target for the boss. The arena radius is now 48 blocks. Meteor waves add about 150 short-lived displays. Use `visuals.quality: MEDIUM` or `LOW` if it lags.
