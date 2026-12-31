@@ -31,19 +31,29 @@ with eyes on a screen except the user's two Bedrock photos, so looks, feel and b
 | Old configuration upgraded | S | first version's file: backed up, kill goal kept |
 | Credits B1progame | T | in menu and plugin.yml |
 | Bedrock: rotation, lighting, smoothness, drop | N | fixed from the pack maths and the user's photos; no Bedrock client here |
-| Bedrock server start with Geyser and Floodgate | S | see ZIP check below |
+| Never despawns; does not stay stuck in blocks | T | handled in code; not provoked in this round |
+| Regeneration | T | unit tests for the healing limits |
+| Runs on Paper 26.3 | S | build 278 |
+| Geyser loads the extension and 70 meshes from the ZIP | S | Geyser then shut down here, see below |
+| A Bedrock player can join | N | Geyser needs a Microsoft host that this test network blocks |
 
 ## Performance (20 stand-ins, this container)
-| Situation | MSPT | Model displays | CPU of one core, with / without Geyser |
+| Situation | MSPT | Model displays | CPU of one core, two runs |
 |---|---|---|---|
-| idle, no boss | not sampled | 0 | 19 % / 20 % |
-| fight, phase 1 | 7.2-8.4 | 128 | 36 % / 35 % |
-| phase 4, four elites | 13.9-16.3 | 408 | 41 % / 51 % |
-| phase 8 | 15.7-19.0 | 128 | 41 % / 42 % |
+| idle, no boss | not sampled | 0 | 20 % / 19 % |
+| fight, phase 1 | 7.2-8.4 | 128 | 35 % / 36 % |
+| phase 4, four elites | 13.9-16.3 | 408 | 51 % / 41 % |
+| phase 8 | 15.7-19.0 | 128 | 42 % / 41 % |
 
-MSPT must stay under 50. Measured before the last change to the display update rate for Bedrock viewers.
-No Bedrock client was connected, so Geyser's translation cost is not included. The 99 % CPU the user saw
-was not reproduced.
+MSPT must stay under 50. The second run had the Geyser jar installed, but Geyser shuts itself down here,
+so **Geyser's cost is not measured**. No Bedrock client was connected. The 99 % CPU the user saw was not
+reproduced.
+
+## ZIP check
+Installed from the ZIP onto a new server folder with Geyser 2.12.2 b1352 and Floodgate 2.2.5 b143: all
+plugins enabled, the extension loaded with pack 1.2.0 and 70 meshes, a test fight was won in phase 8 and
+the armour was claimed. Geyser stopped with "Unable to fetch discovery data"
+(client.discovery.minecraft-services.net is blocked here).
 
 ## Bedrock smoothness (simulation of the pack's formula, not a client)
 | | speed while a part moves at 1.00 | mean delay |
