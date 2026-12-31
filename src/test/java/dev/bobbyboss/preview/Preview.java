@@ -20,7 +20,7 @@ import org.joml.Vector3f;
 /** Software z-buffer renderer with approximate flat block colours. Not Minecraft's renderer. */
 public final class Preview {
     private static final Map<String, Integer> COLORS = Map.ofEntries(
-            Map.entry("BROWN_TERRACOTTA", 0x4D3324), Map.entry("BROWN_CONCRETE", 0x603C20),
+            Map.entry("BROWN_WOOL", 0x724829), Map.entry("BROWN_TERRACOTTA", 0x4D3324), Map.entry("DARK_OAK_PLANKS", 0x432B14), Map.entry("BROWN_CONCRETE", 0x603C20),
             Map.entry("BLACK_TERRACOTTA", 0x251710), Map.entry("BLACK_WOOL", 0x15161A),
             Map.entry("BLACK_CONCRETE", 0x080A0F), Map.entry("GOLD_BLOCK", 0xF6D03D),
             Map.entry("RAW_GOLD_BLOCK", 0xDDA92E), Map.entry("YELLOW_WOOL", 0xF9C628),

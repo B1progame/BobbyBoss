@@ -3,9 +3,9 @@ package dev.bobbyboss.core.model;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Builds Bobby: dark brown horse, golden armour, brown tack. Units are pixels, facing +Z. */
+/** Builds Bobby: brown horse (black mane, tail and lower legs), golden armour, brown tack. Units are pixels, facing +Z. */
 public final class HorseModel {
-    private static final String COAT = "BROWN_TERRACOTTA";
+    private static final String COAT = "BROWN_WOOL";
     private static final String COAT_WARM = "BROWN_CONCRETE";
     private static final String LEG = "BLACK_TERRACOTTA";
     private static final String HAIR = "BLACK_WOOL";
@@ -13,8 +13,8 @@ public final class HorseModel {
     private static final String GOLD = "GOLD_BLOCK";
     private static final String GOLD_SHADE = "RAW_GOLD_BLOCK";
     private static final String GOLD_LIGHT = "YELLOW_WOOL";
-    private static final String STRAP = "BROWN_CONCRETE";
-    private static final String SADDLE = "SPRUCE_PLANKS";
+    private static final String STRAP = "DARK_OAK_PLANKS";
+    private static final String SADDLE = "DARK_OAK_PLANKS";
     private static final String METAL = "LIGHT_GRAY_CONCRETE";
     private static final String ACCENT = "BLACK_CONCRETE";
 

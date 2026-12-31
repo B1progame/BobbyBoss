@@ -14,7 +14,7 @@ added **server-side stand-in players** in Prot IV netherite. They do not move, a
 
 | Check | Result |
 |---|---|
-| Real sword kills: dark brown natural, spawn egg, command horses count; white and tamed do not | pass |
+| Real sword kills: brown natural horses count; dark brown, white and tamed do not (dark brown was wrongly the default before) | pass |
 | Old config.yml migrated with a backup; DEFEATED state from the old version restarts the counter | pass |
 | Armour on a horse: speed 0.179 -> 0.223, jump 0.484 -> 0.734, armour 7, removed again on unequip | pass |
 | Frosted ice under an armoured horse on water, all gone within 10 s of removal | pass |

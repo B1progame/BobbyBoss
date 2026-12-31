@@ -91,7 +91,7 @@ public final class Settings {
         this.warn = warn;
         requiredKills = (long) num("progression.required-kills", 10_000, 1, 1_000_000_000);
         Set<String> colors = new LinkedHashSet<>();
-        for (String c : strings("progression.horse-colors", List.of("DARK_BROWN"))) {
+        for (String c : strings("progression.horse-colors", List.of("BROWN"))) {
             String name = c.toUpperCase(Locale.ROOT);
             if (List.of("WHITE", "CREAMY", "CHESTNUT", "BROWN", "BLACK", "GRAY", "DARK_BROWN").contains(name)) {
                 colors.add(name);
@@ -99,7 +99,7 @@ public final class Settings {
                 warn.accept("progression.horse-colors: unknown colour " + c);
             }
         }
-        if (colors.isEmpty()) colors.add("DARK_BROWN");
+        if (colors.isEmpty()) colors.add("BROWN");
         eligibility = new EligibilityRules(colors, bool("progression.count-tamed-horses", false),
                 new LinkedHashSet<>(strings("progression.worlds", List.of())));
         List<Long> marks = new ArrayList<>();

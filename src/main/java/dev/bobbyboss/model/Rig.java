@@ -50,7 +50,7 @@ public final class Rig {
 
     private static Material block(String name) {
         Material m = Material.matchMaterial(name);
-        return m != null && m.isBlock() ? m : Material.BROWN_TERRACOTTA;
+        return m != null && m.isBlock() ? m : Material.BROWN_WOOL;
     }
 
     private static Location flat(Location l) {

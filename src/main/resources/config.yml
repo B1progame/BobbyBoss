@@ -2,7 +2,7 @@
 # /bobby admin reload applies changes. A running fight keeps the settings it started with.
 
 # Leave this alone: it lets updates replace outdated balance values (old file is kept as .v1.bak)
-config-version: 2
+config-version: 3
 
 # One shared total: every player's kills go into the same counter.
 # A kill counts when a player lands it on a horse of a listed colour that is not tamed.
@@ -10,7 +10,8 @@ config-version: 2
 progression:
   required-kills: 10000
   # Horse.Color names: WHITE CREAMY CHESTNUT BROWN BLACK GRAY DARK_BROWN
-  horse-colors: [DARK_BROWN]
+  # BROWN is the normal brown horse. Add DARK_BROWN to count the very dark one too.
+  horse-colors: [BROWN]
   # false protects other players' tamed horses from being farmed
   count-tamed-horses: false
   # empty = all worlds

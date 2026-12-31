@@ -25,11 +25,11 @@ No horses needed. As an operator, in Survival, in a flat open outdoor area, not 
 5. `/bobby admin model` / `animation slam` - 30 second preview without a fight.
 6. `/bobby admin givearmor <you>` - test the horse armour.
 
-To test the real trigger: `/bobby admin setkills 9999`, then kill one wild dark brown horse.
+To test the real trigger: `/bobby admin setkills 9999`, then kill one wild brown horse.
 
 ## Why a kill may not count
-All players share one total. A kill counts when a player lands it on an **untamed dark brown** horse.
-Only one horse colour in seven is dark brown, and ridden horses are tamed. Since this version the
+All players share one total. A kill counts when a player lands it on an **untamed brown** horse.
+Only one horse colour in seven is brown (the very dark "dark brown" one only counts if you add it), and ridden horses are tamed. Since this version the
 plugin tells the killer why a horse did not count, and `/bobby admin check` reports the horse you
 are looking at. Colours, tamed horses and worlds are set under `progression` in `config.yml`.
 After a victory the counter starts again.
@@ -95,7 +95,7 @@ menus only.
 
 ## Updating from an older version
 An older `config.yml` and the extracted `lang/` files would keep old values and texts. On first
-start they are renamed to `*.v1.bak` and replaced by the new defaults; progression, arena and visual
+start they are renamed to `*.v<old number>.bak` and replaced by the new defaults; progression, arena and visual
 settings are carried over. `state.yml` (the counter) is kept.
 
 ## Build
@@ -125,7 +125,7 @@ colours. They are **not** Minecraft screenshots.
 - Once Bobby is falling he counts as defeated, also on despawn, world unload or shutdown. A hard
   server crash during the roughly 8 second death animation still queues the fight again.
 - The terrain wave copies full solid blocks only, and may flicker slightly on some surfaces.
-- Bred, spawn-egg or summoned dark brown horses count, so the counter can be farmed. Tamed horses do not count.
+- Bred, spawn-egg or summoned brown horses count, so the counter can be farmed. Tamed horses do not count.
 - Kills are saved about a second after they happen; a hard crash can lose that last second.
 - Sealing him in with blocks moves him to the nearest free spot.
 - Rewards are at-most-once: a crash at the exact moment of hand-over loses the item rather than

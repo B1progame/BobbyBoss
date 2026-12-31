@@ -17,7 +17,7 @@ public final class ConfigLoader {
     private ConfigLoader() {
     }
 
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
     /** Choices that survive a migration; everything else takes the new defaults. */
     private static final List<String> KEPT = List.of("progression.required-kills", "progression.horse-colors",
             "progression.count-tamed-horses", "progression.worlds", "arena", "visuals", "hud", "debug");
@@ -27,7 +27,8 @@ public final class ConfigLoader {
         var config = plugin.getConfig();
         if (config.contains("config-version", true) && config.getInt("config-version") >= VERSION) return;
         File file = new File(plugin.getDataFolder(), "config.yml");
-        File backup = new File(plugin.getDataFolder(), "config.yml.v1.bak");
+        int from = Math.max(1, config.contains("config-version", true) ? config.getInt("config-version") : 1);
+        File backup = new File(plugin.getDataFolder(), "config.yml.v" + from + ".bak");
         YamlConfiguration old = YamlConfiguration.loadConfiguration(file);
         try {
             Files.copy(file.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
@@ -36,7 +37,7 @@ public final class ConfigLoader {
             for (String lang : List.of("de_DE", "en_US")) {
                 File text = new File(plugin.getDataFolder(), "lang/" + lang + ".yml");
                 if (text.exists()) {
-                    Files.move(text.toPath(), text.toPath().resolveSibling(lang + ".yml.v1.bak"),
+                    Files.move(text.toPath(), text.toPath().resolveSibling(lang + ".yml.v" + from + ".bak"),
                             StandardCopyOption.REPLACE_EXISTING);
                 }
             }
@@ -49,7 +50,10 @@ public final class ConfigLoader {
         for (var entry : old.getValues(true).entrySet()) {
             String path = entry.getKey();
             boolean kept = KEPT.stream().anyMatch(k -> path.equals(k) || path.startsWith(k + "."));
-            if (kept && !(entry.getValue() instanceof ConfigurationSection)) {
+            // the old default colour was wrong: replace it, keep a choice the owner made
+            boolean oldDefault = path.equals("progression.horse-colors")
+                    && old.getStringList(path).equals(List.of("DARK_BROWN"));
+            if (kept && !oldDefault && !(entry.getValue() instanceof ConfigurationSection)) {
                 plugin.getConfig().set(path, entry.getValue());
             }
         }

@@ -34,15 +34,15 @@ class LogicTest {
 
     @Test
     void eligibility() {
-        EligibilityRules r = new EligibilityRules(Set.of("DARK_BROWN"), false, Set.of());
-        assertTrue(r.counts(horse("DARK_BROWN", false, false, true, true)));
-        assertFalse(r.counts(horse("BROWN", false, false, true, true)));
-        assertFalse(r.counts(horse("DARK_BROWN", true, false, true, true)), "tamed pets are protected");
-        assertFalse(r.counts(horse("DARK_BROWN", false, true, true, true)), "boss entities never count");
-        assertFalse(r.counts(horse("DARK_BROWN", false, false, false, true)), "needs a player kill");
-        assertFalse(r.counts(horse("DARK_BROWN", false, false, true, false)), "not a donkey or undead horse");
-        assertFalse(new EligibilityRules(Set.of("DARK_BROWN"), false, Set.of("other"))
-                .counts(horse("DARK_BROWN", false, false, true, true)));
+        EligibilityRules r = new EligibilityRules(Set.of("BROWN"), false, Set.of());
+        assertTrue(r.counts(horse("BROWN", false, false, true, true)));
+        assertFalse(r.counts(horse("DARK_BROWN", false, false, true, true)));
+        assertFalse(r.counts(horse("BROWN", true, false, true, true)), "tamed pets are protected");
+        assertFalse(r.counts(horse("BROWN", false, true, true, true)), "boss entities never count");
+        assertFalse(r.counts(horse("BROWN", false, false, false, true)), "needs a player kill");
+        assertFalse(r.counts(horse("BROWN", false, false, true, false)), "not a donkey or undead horse");
+        assertFalse(new EligibilityRules(Set.of("BROWN"), false, Set.of("other"))
+                .counts(horse("BROWN", false, false, true, true)));
     }
 
     @Test
@@ -245,7 +245,7 @@ class LogicTest {
                 "arena.radius", -5, "boss.scale", Double.NaN);
         Settings s = new Settings(raw::get, warnings::add);
         assertEquals(4000, s.difficulty.health());
-        assertEquals(Set.of("DARK_BROWN"), s.eligibility.colors());
+        assertEquals(Set.of("BROWN"), s.eligibility.colors());
         assertEquals(7, s.thresholds.length);
         assertEquals(30, s.arenaRadius);
         assertEquals(2.2, s.scale);
