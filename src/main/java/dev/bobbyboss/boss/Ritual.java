@@ -164,7 +164,7 @@ final class Ritual {
         }
         spirits.clear();
         field.vfx().sound(centre, Sound.BLOCK_BEACON_POWER_SELECT, 4f, .5f);
-        field.vfx().particle(Particle.FLASH, centre.clone().add(0, 3, 0), 1, 0, 0);
+        centre.getWorld().spawnParticle(Particle.FLASH, centre.clone().add(0, 3, 0), 1, org.bukkit.Color.WHITE);
     }
 
     void remove() {

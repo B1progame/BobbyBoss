@@ -280,6 +280,8 @@ public final class Encounter implements Battlefield {
                 || amount <= 0) {
             return;
         }
+        // a crossed threshold holds until its transition has played, so no phase is skipped
+        if (fighter == boss && health.phase() > shownPhase) return;
         if (attacker != null) {
             // no sniping from outside the arena
             if (!targets().contains(attacker)) return;
@@ -681,8 +683,7 @@ public final class Encounter implements Battlefield {
     private void phases() {
         if (state != State.FIGHT) return;
         // a new phase interrupts whatever he was doing, except a jump in mid-air
-        if (health.phase() > shownPhase && (attack == null || attack.movementOnly()
-                || !(attack instanceof LeapAttack))) {
+        if (health.phase() > shownPhase && !(attack instanceof LeapAttack || attack instanceof DodgeMove)) {
             transition();
         } else if (health.summonPending() && elites.isEmpty()) {
             startSummon();

@@ -159,14 +159,22 @@ public final class Fighter {
     }
 
     /**
-     * If blocks overlap the body (placed around him, a bad landing, falling sand), moves to the
-     * nearest free spot: straight up first, then outwards. Returns true if he had to move.
+     * If blocks overlap the body, or he is stranded well above the arena floor, moves to the nearest
+     * free spot: at floor level first, on top of things only if there is nothing else.
      */
     public boolean unstuck(Location centre, double leash) {
         var world = position.getWorld();
+        boolean stranded = position.getY() > centre.getY() + 3.5;
+        if (!stranded && Ground.fits(world, position.getX(), position.getY(), position.getZ(), scale)) return false;
+        if (moveToFree(centre, leash, centre.getY(), 0)) return true;
+        return !Ground.fits(world, position.getX(), position.getY(), position.getZ(), scale)
+                && moveToFree(centre, leash, position.getY(), 12);
+    }
+
+    private boolean moveToFree(Location centre, double leash, double level, int climb) {
+        var world = position.getWorld();
         double px = position.getX();
         double pz = position.getZ();
-        if (Ground.fits(world, px, position.getY(), pz, scale)) return false;
         for (double r = 0; r <= leash * 2; r += 1) {
             int points = r == 0 ? 1 : 16;
             for (int i = 0; i < points; i++) {
@@ -174,8 +182,8 @@ public final class Fighter {
                 double x = px + Math.cos(a) * r;
                 double z = pz + Math.sin(a) * r;
                 if (Math.hypot(x - centre.getX(), z - centre.getZ()) > leash) continue;
-                for (int up = 0; up <= 12; up++) {
-                    double y = Ground.height(world, x, z, position.getY() + up);
+                for (int up = 0; up <= climb; up++) {
+                    double y = Ground.height(world, x, z, level + up);
                     if (!Double.isNaN(y) && Ground.fits(world, x, y, z, scale)) {
                         position.set(x, y, z);
                         return true;
