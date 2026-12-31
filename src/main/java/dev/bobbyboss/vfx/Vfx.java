@@ -18,6 +18,18 @@ public final class Vfx {
     public static final Particle.DustOptions ORANGE = new Particle.DustOptions(Color.fromRGB(255, 110, 0), 1.8f);
     public static final Particle.DustOptions DANGER = new Particle.DustOptions(Color.fromRGB(255, 30, 20), 1.8f);
 
+    /** Set only by the review tooling, to see what an attack draws; null in normal play. */
+    public static volatile Tap tap;
+
+    public interface Tap {
+        void draw(String kind, Location at, int rgb, int count, double spread, float size);
+    }
+
+    private static void tapped(String kind, Location at, int rgb, int count, double spread, float size) {
+        Tap t = tap;
+        if (t != null) t.draw(kind, at, rgb, count, spread, size);
+    }
+
     private final Settings settings;
 
     public Vfx(Settings settings) {
@@ -29,6 +41,7 @@ public final class Vfx {
     }
 
     private static void dust(Location at, Particle.DustOptions colour) {
+        tapped("DUST", at, colour.getColor().asRGB(), 1, 0, colour.getSize());
         at.getWorld().spawnParticle(Particle.DUST, at, 1, 0, 0, 0, 0, colour);
     }
 
@@ -73,14 +86,17 @@ public final class Vfx {
     }
 
     public void cloud(Particle.DustOptions colour, Location at, int count, double spread) {
+        tapped("DUST", at, colour.getColor().asRGB(), scaled(count), spread, colour.getSize());
         at.getWorld().spawnParticle(Particle.DUST, at, scaled(count), spread, spread, spread, 0, colour);
     }
 
     public void debris(Location at, BlockData block, int count, double spread) {
+        tapped("BLOCK", at, 0, scaled(count), spread, 1);
         at.getWorld().spawnParticle(Particle.BLOCK, at, scaled(count), spread, .2, spread, 0, block);
     }
 
     public void particle(Particle particle, Location at, int count, double spread, double speed) {
+        tapped(particle.name(), at, 0, scaled(count), spread, 1);
         at.getWorld().spawnParticle(particle, at, scaled(count), spread, spread, spread, speed);
     }
 

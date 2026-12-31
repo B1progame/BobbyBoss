@@ -76,3 +76,10 @@ tasks.register<JavaExec>("preview") {
     jvmArgs("-Djava.awt.headless=true")
     args(layout.projectDirectory.dir("docs/preview").asFile.absolutePath)
 }
+
+tasks.register<JavaExec>("review") {
+    description = "Contact sheets of recorded attacks: -PrecDir=<folder of recordings>"
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("dev.bobbyboss.preview.Review")
+    args(providers.gradleProperty("recDir").getOrElse("rec"), "docs/preview/attacks")
+}
