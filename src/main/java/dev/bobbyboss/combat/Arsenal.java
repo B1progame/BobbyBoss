@@ -20,7 +20,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
-/** Twenty-three attacks, each with its own way to survive it. */
+/** Twenty-three of the attacks (the rest are in Gauntlet), each with its own way to survive it. */
 public final class Arsenal {
     private Arsenal() {
     }
@@ -51,7 +51,7 @@ public final class Arsenal {
             case CROWN_RAIN -> new CrownRain(f, s, dmg, kb, range, speed);
             case EMBER_TRAIL -> new EmberTrail(f, s, dmg, kb, range, speed);
             case SKY_KICK -> new SkyKick(f, s, dmg, kb, range, speed);
-            default -> null;
+            default -> Gauntlet.create(type, f, s, dmg, kb, range, speed);
         };
     }
 

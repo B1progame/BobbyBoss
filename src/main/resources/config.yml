@@ -112,6 +112,20 @@ attacks:
   crown_rain: {damage: 8, range: 2, cooldown-seconds: 17, knockback: 0.5}
   ember_trail: {damage: 6, range: 2, cooldown-seconds: 18, knockback: 0.2}
   sky_kick: {damage: 12, range: 40, cooldown-seconds: 3.5, knockback: 1.4}
+  lasso: {damage: 9, range: 14, cooldown-seconds: 15, knockback: 1.0}
+  tremor: {damage: 9, range: 20, cooldown-seconds: 17, knockback: 0.6}
+  noose: {damage: 11, range: 20, cooldown-seconds: 18, knockback: 1.2}
+  echo: {damage: 10, range: 24, cooldown-seconds: 15, knockback: 1.4}
+  stalker: {damage: 11, range: 2, cooldown-seconds: 19, knockback: 1.0}
+  halves: {damage: 11, range: 22, cooldown-seconds: 16, knockback: 1.2}
+  spread: {damage: 11, range: 3, cooldown-seconds: 17, knockback: 1.0}
+  nova: {damage: 12, range: 26, cooldown-seconds: 21, knockback: 1.8}
+  statue: {damage: 11, range: 26, cooldown-seconds: 24, knockback: 0.6}
+  bomb: {damage: 13, range: 5, cooldown-seconds: 23, knockback: 1.4}
+  pendulum: {damage: 13, range: 18, cooldown-seconds: 24, knockback: 1.8}
+  look_away: {damage: 10, range: 30, cooldown-seconds: 22, knockback: 0.8}
+  havens: {damage: 13, range: 3, cooldown-seconds: 21, knockback: 1.0}
+  pylons: {damage: 16, range: 2, cooldown-seconds: 35, knockback: 0.8}
   # elite clones: three attacks of their own each
   blade_dash: {damage: 7, range: 10, cooldown-seconds: 10, knockback: 1.0}
   wind_cross: {damage: 7, range: 10, cooldown-seconds: 9, knockback: 1.2}

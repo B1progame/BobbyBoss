@@ -171,7 +171,8 @@ class RaidTest {
         expected.remove(AttackType.SUMMON);
         expected.remove(AttackType.SKY_KICK);
         assertEquals(expected, used);
-        assertTrue(expected.size() >= 30);
+        expected.add(AttackType.SKY_KICK);
+        assertTrue(expected.size() >= 45, "attacks of his own: " + expected.size());
         assertEquals(AttackType.SKY_KICK,
                 s.choose(0, 5, PhasePlan.defaults(1), false, false, true), "anyone airborne gets kicked");
     }
@@ -196,6 +197,26 @@ class RaidTest {
                 if (a != null) chosen.add(a);
             }
             assertEquals(own, chosen);
+        }
+    }
+
+    @Test
+    void aLongPhaseShowsNearlyEverythingItHas() {
+        for (int phase = 1; phase <= PhasePlan.PHASES; phase++) {
+            Set<AttackType> pool = PhasePlan.defaults(phase);
+            Set<AttackType> seen = EnumSet.noneOf(AttackType.class);
+            AttackSelector s = new AttackSelector(a -> a.cooldown, new Random(phase));
+            AttackType last = null;
+            // five minutes of one attack every three seconds against moving players
+            for (int now = 0; now < 6000; now += 60) {
+                AttackType a = s.choose(now, 2 + (now / 60 * 7) % 22, pool, now % 180 == 0, false, false);
+                if (a == null) continue;
+                assertNotEquals(last, a);
+                last = a;
+                s.used(a, now);
+                seen.add(a);
+            }
+            assertTrue(seen.size() >= pool.size() * 9 / 10, "phase " + phase + " showed " + seen.size() + "/" + pool.size());
         }
     }
 

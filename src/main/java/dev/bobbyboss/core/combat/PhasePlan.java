@@ -18,15 +18,15 @@ public final class PhasePlan {
 
     public static Set<AttackType> defaults(int phase) {
         return switch (phase) {
-            case 1 -> EnumSet.of(HOOF_SLAM, STAMPEDE, REAR_KICK, BITE, TAIL_WHIP, BEAM, PILLARS);
-            case 2 -> EnumSet.of(HOOF_SLAM, STAMPEDE, REAR_KICK, BITE, FRACTURE, TRIPLE_STOMP, BOOMERANG,
+            case 1 -> EnumSet.of(LASSO, HOOF_SLAM, STAMPEDE, REAR_KICK, BITE, TAIL_WHIP, BEAM, PILLARS);
+            case 2 -> EnumSet.of(TREMOR, NOOSE, HOOF_SLAM, STAMPEDE, REAR_KICK, BITE, FRACTURE, TRIPLE_STOMP, BOOMERANG,
                     HAY_BARRAGE);
-            case 3 -> EnumSet.of(CYCLONE, DONUT, PILLARS, MINES, STAMPEDE, BITE, RINGS, BEAM);
-            case 4 -> EnumSet.of(HOOF_SLAM, REAR_KICK, NEIGH, CYCLONE, ORBS, TAIL_WHIP, SPIKES, DONUT);
-            case 5 -> EnumSet.of(METEORS, CHAIN_DASH, CHECKERBOARD, MAGNET, SWEEP_BEAM, BITE, STACK, HAY_BARRAGE);
-            case 6 -> EnumSet.of(LEAP, CORRAL, CHAIN_SPARK, GHOST_HERD, DUST_STORM, EMBER_TRAIL, HOOF_SLAM, BEAM,
+            case 3 -> EnumSet.of(ECHO, STALKER, CYCLONE, DONUT, PILLARS, MINES, STAMPEDE, BITE, RINGS, BEAM);
+            case 4 -> EnumSet.of(HALVES, LASSO, HOOF_SLAM, REAR_KICK, NEIGH, CYCLONE, ORBS, TAIL_WHIP, SPIKES, DONUT);
+            case 5 -> EnumSet.of(SPREAD, NOVA, ECHO, METEORS, CHAIN_DASH, CHECKERBOARD, MAGNET, SWEEP_BEAM, BITE, STACK, HAY_BARRAGE);
+            case 6 -> EnumSet.of(STATUE, BOMB, PENDULUM, TREMOR, LEAP, CORRAL, CHAIN_SPARK, GHOST_HERD, DUST_STORM, EMBER_TRAIL, HOOF_SLAM, BEAM,
                     BITE);
-            case 7 -> EnumSet.of(WALL_WAVE, CROWN_RAIN, METEORS, RINGS, STAMPEDE, SPIKES, MAGNET, CHECKERBOARD,
+            case 7 -> EnumSet.of(LOOK_AWAY, HAVENS, PYLONS, NOOSE, WALL_WAVE, CROWN_RAIN, METEORS, RINGS, STAMPEDE, SPIKES, MAGNET, CHECKERBOARD,
                     ORBS, BITE, TRIPLE_STOMP);
             default -> {
                 Set<AttackType> all = AttackType.of(dev.bobbyboss.core.model.Variant.ORIGINAL);

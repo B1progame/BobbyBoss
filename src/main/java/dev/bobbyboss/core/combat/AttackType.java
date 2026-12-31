@@ -38,6 +38,20 @@ public enum AttackType {
     EMBER_TRAIL(2, 360, 0, 40, 1),
     /** Anti-air and anti-pillar: only used when somebody is high up. */
     SKY_KICK(3, 70, 0, 40, 1),
+    LASSO(3, 300, 0, 14, 1),
+    TREMOR(3, 340, 0, 20, 2),
+    NOOSE(2, 360, 0, 20, 2),
+    ECHO(3, 300, 0, 24, 3),
+    STALKER(2, 380, 0, 40, 3),
+    HALVES(3, 320, 0, 22, 4),
+    SPREAD(2, 340, 0, 40, 5),
+    NOVA(2, 420, 0, 14, 5),
+    STATUE(2, 480, 0, 40, 6),
+    BOMB(2, 460, 0, 40, 6),
+    PENDULUM(2, 480, 0, 40, 6),
+    LOOK_AWAY(2, 440, 0, 40, 7),
+    HAVENS(2, 420, 0, 40, 7),
+    PYLONS(2, 700, 0, 40, 7),
     SUMMON(0, 0, 0, 64, 2),
 
     /* elite clones only, three each */
