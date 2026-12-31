@@ -107,58 +107,88 @@ public record Signature(Shape shape, int colour, Accent accent, Tone tone, float
         return ALL.get(type);
     }
 
-    /** Anticipation, strike on {@code hit}, follow-through: added on top of the running clip. */
+    /**
+     * The body acting the attack out: beats of preparation, a held wind-up, the strike on {@code hit} and a
+     * settle. Added on top of the running clip.
+     */
     public Animation flourish() {
-        int length = hit + 18;
-        return new Animation() {
-            @Override
-            public Pose sample(float tick) {
-                double t = Math.min(tick, length);
-                // wind up slowly the wrong way, snap through at the hit, settle back
-                double weight = t < hit - 5 ? -.45 * Math.sin(Math.PI / 2 * t / Math.max(1, hit - 5))
-                        : t < hit ? -.45 + 1.45 * (t - (hit - 5)) / 5
-                        : Math.max(0, 1 - (t - hit) / 18.0) * Math.cos((t - hit) * .22);
-                double wave = Math.sin(Math.PI * 2 * cycles * t / length);
-                return motion(weight * amplitude * 1.35, wave * amplitude * 1.3 * Math.sin(Math.PI * t / length));
-            }
+        Pose wind = scaled(windup(), amplitude);
+        Pose strike = scaled(strike(), amplitude);
+        Keyframes keys = new Keyframes().key(0, new Pose(), Ease.LINEAR);
+        int hold = hit - 6;
+        int beats = Math.max(1, Math.min(cycles, hold / 6));
+        for (int i = 1; i < beats; i++) {
+            int end = hold * i / beats;
+            keys.key(end - 3, wind, Ease.IN_OUT).key(end, scaled(wind, .35), Ease.IN_OUT);
+        }
+        keys.key(hold, wind, Ease.BACK_OUT);
+        if (motion == Motion.TWIST) {
+            // one full turn into the strike; 360 and 0 look the same, so it never unwinds
+            keys.key(hit, scaled(strike(), amplitude).rot("root", 0, 360, 0), Ease.IN_OUT)
+                    .key(hit + 6, scaled(strike(), amplitude * .6).rot("root", 0, 360, 0), Ease.OUT)
+                    .key(hit + 18, new Pose().rot("root", 0, 360, 0), Ease.IN_OUT);
+        } else {
+            keys.key(hit, strike, Ease.SNAP).key(hit + 7, scaled(strike, .75), Ease.OUT)
+                    .key(hit + 18, new Pose(), Ease.IN_OUT);
+        }
+        return keys;
+    }
 
-            @Override
-            public int length() {
-                return length;
-            }
+    private static Pose scaled(Pose pose, double factor) {
+        return Pose.lerp(new Pose(), pose, (float) factor);
+    }
 
-            @Override
-            public boolean loops() {
-                return false;
-            }
+    private Pose windup() {
+        return switch (motion) {
+            case STAMP -> Clip.reared(-36);
+            case PAW_LEFT -> new Pose().rx("body", 5).rx("neck", 34).rx("head", -8).leg("front_left", -46, 80, 16)
+                    .rot("tail", 24, 0, 18);
+            case PAW_RIGHT -> new Pose().rx("body", 5).rx("neck", 34).rx("head", -8).leg("front_right", -46, 80, 16)
+                    .rot("tail", 24, 0, -18);
+            case BUCK -> new Pose().rx("body", -13).rx("neck", -6).leg("rear_left", -30, 52, -14)
+                    .leg("rear_right", -30, 52, -14);
+            case BOW -> new Pose().rx("body", 15).rx("neck", 30).rx("head", 6).rx("tail", 45)
+                    .leg("front_left", -52, 96, 12).leg("front_right", -52, 96, 12);
+            case TAIL_LASH -> new Pose().rot("body", 0, 22, 0).rot("neck", 0, 26, 0).rot("tail", 40, -50, 30)
+                    .rot("tail_end", 0, -40, 0);
+            case HEAD_HIGH -> Clip.crouch().rx("neck", 22).rx("head", 14);
+            case HEAD_TOSS -> new Pose().rx("body", 7).rot("neck", 40, -24, 0).rot("head", 18, -18, -14);
+            case HEAD_THRUST -> new Pose().move("body", 0, 0, -3).rx("body", -7).rx("neck", -26).rx("head", -12)
+                    .rx("ear_left", -32).rx("ear_right", -32).leg("front_left", -20, 14, 0);
+            case SWAY -> new Pose().rot("body", 0, 0, 13).rot("neck", 0, 14, -18).rot("tail", 0, 0, -36)
+                    .leg("front_right", -26, 46, 0).leg("rear_right", -12, 28, 0);
+            case SHAKE -> new Pose().rot("body", 3, 0, 8).rot("neck", 14, 30, 0).rot("head", 0, 26, 20)
+                    .rot("tail", 0, 0, 34).move("body", 0, -.8, 0);
+            case NOD -> new Pose().rx("neck", -28).rx("head", -22).rx("jaw", 8).leg("front_left", -30, 54, 8);
+            case TWIST -> new Pose().move("body", 0, -1.4, 0).rot("neck", 18, -30, 0).rot("tail", 30, 40, 0);
         };
     }
 
-    /** w: the strike (-0.45 .. 1); s: the repeating part, faded in and out. */
-    private Pose motion(double w, double s) {
-        Pose p = new Pose();
+    private Pose strike() {
         return switch (motion) {
-            case STAMP -> p.rx("body", -9 * w + 3 * s).leg("front_left", -26 * Math.max(0, -s) - 8 * w, 40 * Math.max(0, -s), 0)
-                    .leg("front_right", -26 * Math.max(0, s) - 8 * w, 40 * Math.max(0, s), 0).rx("neck", 10 * w);
-            case PAW_LEFT -> p.leg("front_left", -20 * w + 24 * s, 30 * Math.abs(s), 12 * s).rx("neck", 14 * w);
-            case PAW_RIGHT -> p.leg("front_right", -20 * w + 24 * s, 30 * Math.abs(s), 12 * s).rx("neck", 14 * w);
-            case BUCK -> p.rx("body", 10 * w).rx("neck", 8 * w).rx("tail", 40 * w + 12 * s).rx("tail_end", 20 * s);
-            case BOW -> p.move("body", 0, -1.3 * Math.abs(w), 0).rx("body", 7 * w).rx("neck", 26 * w + 6 * s)
-                    .rx("head", -8 * w);
-            case TAIL_LASH -> p.rot("tail", 30 * w, 0, 40 * s).rot("tail_end", 0, 0, 45 * s).rot("body", 0, -5 * w, 0)
-                    .rot("neck", 0, 9 * w, 0);
-            case HEAD_HIGH -> p.rx("neck", -24 * w).rx("head", -18 * w + 6 * s).rx("jaw", 16 * Math.abs(w))
-                    .rx("ear_left", 20 * s).rx("ear_right", 20 * s);
-            case HEAD_TOSS -> p.rot("neck", -14 * w, 18 * s, 0).rot("head", -10 * w, 16 * s, 8 * s).rx("jaw", 12 * Math.abs(s));
-            case HEAD_THRUST -> p.rx("neck", 30 * w).rx("head", -22 * w + 4 * s).rx("jaw", 14 * Math.max(0, w))
-                    .rx("ear_left", -28 * Math.abs(w)).rx("ear_right", -28 * Math.abs(w)).move("body", 0, 0, .9 * w);
-            case SWAY -> p.rot("body", 0, 0, 6 * s).rot("neck", 6 * w, 0, -10 * s).rot("head", 0, 8 * s, 0)
-                    .rot("tail", 0, 0, -18 * s);
-            case SHAKE -> p.rot("head", 0, 12 * s, 14 * s).rot("neck", 8 * w, 6 * s, 0).rot("body", 0, 0, 3 * s)
-                    .rot("tail", 0, 0, 16 * s);
-            case NOD -> p.rx("neck", 12 * w + 11 * s).rx("head", 9 * s).rx("jaw", 8 * Math.max(0, w));
-            case TWIST -> p.rot("body", 0, 11 * w + 3 * s, 0).rot("neck", 0, -18 * w, 0).rot("head", 0, -10 * w, 6 * s)
-                    .rot("tail", 10 * w, 20 * w, 0);
+            case STAMP -> Clip.impact().rx("neck", 14).rx("body", 5);
+            case PAW_LEFT, PAW_RIGHT -> new Pose().move("body", 0, -.6, 3.5).rx("body", 9).rx("neck", 44).rx("head", -20)
+                    .rx("jaw", 14).rx("tail", 55).leg("front_left", -30, 6, 0).leg("front_right", -30, 6, 0)
+                    .leg("rear_left", 30, 12, 0).leg("rear_right", 30, 12, 0);
+            case BUCK -> new Pose().rx("body", 27).rx("neck", 24).rx("tail", 60).leg("front_left", -27, 0, 0)
+                    .leg("front_right", -27, 0, 0).leg("rear_left", 50, 8, 0).leg("rear_right", 50, 8, 0);
+            case BOW -> Clip.reared(-24).move("air", 0, 9, 0);
+            case TAIL_LASH -> new Pose().rot("body", 0, -30, 0).rot("neck", 0, -30, 0).rot("tail", 70, 60, -40)
+                    .rot("tail_end", 20, 50, 0);
+            case HEAD_HIGH -> Clip.reared(-30).rx("neck", -16).rx("head", -30).rx("jaw", 20);
+            case HEAD_TOSS -> new Pose().rx("body", -8).rot("neck", -34, 26, 0).rot("head", -28, 20, 16).rx("jaw", 16)
+                    .leg("front_left", -40, 70, 8).leg("front_right", -26, 56, 8).move("air", 0, 4, 0);
+            case HEAD_THRUST -> new Pose().move("body", 0, -.5, 4.5).rx("body", 8).rx("neck", 40).rx("head", -30)
+                    .rx("jaw", 20).rx("tail", 50).leg("front_left", -26, 4, 0).leg("front_right", -26, 4, 0)
+                    .leg("rear_left", 26, 16, 0).leg("rear_right", 26, 16, 0);
+            case SWAY -> new Pose().rot("body", 0, 0, -13).rot("neck", 0, -14, 20).rot("head", 0, 0, 12)
+                    .rot("tail", 0, 0, 40).leg("front_left", -30, 56, 0).leg("rear_left", -12, 30, 0)
+                    .move("air", 0, 3, 0);
+            case SHAKE -> Clip.crouch().rot("neck", 6, -34, 0).rot("head", 0, -30, -24).rot("body", 0, 0, -8)
+                    .rot("tail", 0, 0, -40);
+            case NOD -> Clip.crouch().rx("neck", 34).rx("head", 18).rx("jaw", 15);
+            case TWIST -> new Pose().rot("body", 0, 0, -10).rx("neck", -14).rot("tail", 70, 0, 0)
+                    .leg("front_left", -34, 60, 0).leg("front_right", -34, 60, 0).move("air", 0, 5, 0);
         };
     }
 }

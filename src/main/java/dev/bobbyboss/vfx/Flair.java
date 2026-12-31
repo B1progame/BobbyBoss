@@ -9,10 +9,10 @@ import org.bukkit.Sound;
 
 /**
  * The signature of one attack around the one performing it: the shape gathers in (anticipation),
- * bursts on the hit, then drifts outwards (follow-through). At most 24 dust points per tick.
+ * bursts on the hit, then drifts outwards (follow-through). At most 130 dust points on the strike tick, about 27 on average.
  */
 public final class Flair implements Effect {
-    private static final int POINTS = 24;
+    private static final int POINTS = 48;
     private static final int AFTER = 14;
 
     private final Vfx vfx;
@@ -36,29 +36,62 @@ public final class Flair implements Effect {
     public boolean tick() {
         Location at = feet.get();
         if (age < hit && age % 2 == 0) {
+            // gathering: the shape closes in and fills up, over a tightening footprint on the floor
             double f = (double) age / hit;
-            draw(at, size * (3.4 - 2.2 * f), f, POINTS / 2 + (int) (f * POINTS / 2));
+            draw(at, size * (2.6 - 1.4 * f), f, 20 + (int) (f * 20));
+            ring(at, size * (2.2 - 1.3 * f), 14, dust(1.2f), .1);
         } else if (age == hit) {
-            draw(at, size * 2.6, 1, POINTS);
-            vfx.particle(accent(), at.clone().add(0, 1.4 * size, 0), 14, .7 * size, .05);
+            draw(at, size * 1.9, 1, POINTS);
+            ring(at, size * 1.3, 24, tint(2f), .15);
+            vfx.particle(accent(), at.clone().add(0, 1.4 * size, 0), 24, .8 * size, .08);
+            vfx.particle(Particle.EXPLOSION, at.clone().add(0, .4, 0), 2, .6 * size, 0);
+            // weight: a column of light and eight rays along the floor, readable from across the arena
+            for (int i = 0; i < 12; i++) vfx.cloud(tint(1.8f), at.clone().add(0, 2.5 * size + i * .45, 0), 1, 0);
+            for (int ray = 0; ray < 8; ray++) {
+                double a = ray * Math.PI / 4;
+                for (int k = 2; k <= 6; k++) {
+                    vfx.cloud(dust(1.6f), at.clone().add(Math.cos(a) * size * k * .55, .2,
+                            Math.sin(a) * size * k * .55), 1, 0);
+                }
+            }
             if (look.accent() == Signature.Accent.FLASH) {
                 vfx.cloud(dust(2.5f), at.clone().add(0, 1.6 * size, 0), 20, size);
             }
             vfx.sound(at, tone(), 2.2f, look.pitch());
-        } else if (age > hit && age % 3 == 0) {
-            draw(at, size * (2.6 + (age - hit) * .22), 1, POINTS / 2);
-            vfx.particle(accent(), at.clone().add(0, .6 * size, 0), 3, size, .02);
+        } else if (age > hit && age % 2 == 0) {
+            // follow-through: a shockwave along the floor and a fading echo of the shape
+            int step = age - hit;
+            ring(at, size * (1.3 + step * .28), 28 - step, dust(Math.max(.8f, 2f - step * .1f)), .15);
+            if (step <= 6) {
+                draw(at, size * (1.9 + step * .12), 1, 20);
+                vfx.particle(accent(), at.clone().add(0, .6 * size, 0), 4, size, .03);
+            }
         }
         return ++age <= hit + AFTER;
+    }
+
+    private void ring(Location at, double r, int points, Particle.DustOptions colour, double height) {
+        for (int i = 0; i < points; i++) {
+            double a = Math.PI * 2 * i / points + age * .05;
+            vfx.cloud(colour, at.clone().add(Math.cos(a) * r, height, Math.sin(a) * r), 1, 0);
+        }
     }
 
     private Particle.DustOptions dust(float scale) {
         return new Particle.DustOptions(Color.fromRGB(look.colour()), scale);
     }
 
+    /** The attack colour lifted halfway to white. */
+    private Particle.DustOptions tint(float scale) {
+        Color c = Color.fromRGB(look.colour());
+        return new Particle.DustOptions(Color.fromRGB((c.getRed() + 255) / 2, (c.getGreen() + 255) / 2,
+                (c.getBlue() + 255) / 2), scale);
+    }
+
     /** f: 0 at the start of the wind-up, 1 from the hit on. */
     private void draw(Location at, double r, double f, int points) {
-        Particle.DustOptions colour = dust(1.5f);
+        Particle.DustOptions colour = dust(1.7f);
+        Particle.DustOptions light = tint(1.1f);
         double facing = Math.toRadians(yaw.get() + 90);
         double spin = age * .17;
         for (int i = 0; i < points; i++) {
@@ -94,10 +127,10 @@ public final class Flair implements Effect {
                 case STAR -> { double q = i % 3 == 0 ? r * 1.3 : r * .6; x = Math.cos(a + spin) * q; z = Math.sin(a + spin) * q; y = 1.4 * size; }
                 case EYE -> { x = 1.9 * size + f * .4; z = (i % 2 == 0 ? -.3 : .3) * size + Math.cos(a) * .35 * r * (1 - f); y = 2.1 * size + Math.sin(a) * .35 * r * (1 - f); }
             }
-            if (i >= POINTS) break;
             double wx = x * Math.cos(facing) - z * Math.sin(facing);
             double wz = x * Math.sin(facing) + z * Math.cos(facing);
-            vfx.cloud(colour, at.clone().add(wx, y, wz), 1, 0);
+            // every fourth point is a lighter glint, which gives the outline an edge and a core
+            vfx.cloud(i % 4 == 0 ? light : colour, at.clone().add(wx, y, wz), 1, 0);
         }
     }
 

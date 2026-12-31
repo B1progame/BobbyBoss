@@ -50,6 +50,16 @@ public final class Pose {
         return this;
     }
 
+    /** The pose at part strength, without the legs; a whole-body turn keeps its full angle so it still ends where it began. */
+    public static Pose blend(Pose pose, float strength) {
+        Pose out = lerp(new Pose(), pose, strength);
+        // a clip that already moves a lot keeps its own legs: two bends added up would tear the joints
+        if (strength < 1) out.bones.keySet().removeIf(bone -> bone.startsWith("front_") || bone.startsWith("rear_"));
+        float[] root = pose.bones.get("root");
+        if (root != null) out.edit("root")[1] = root[1];
+        return out;
+    }
+
     public static Pose lerp(Pose a, Pose b, float t) {
         Pose out = new Pose();
         a.bones.forEach((k, v) -> {

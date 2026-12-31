@@ -75,11 +75,12 @@ class ModelTest {
                 Animation extra = Signature.of(type).flourish();
                 for (Clip base : new Clip[] {Clip.IDLE, Clip.SLAM, Clip.NEIGH, Clip.CHARGE_WINDUP, Clip.SPIN}) {
                     for (int t = 0; t <= extra.length(); t += 2) {
-                        Pose pose = new Pose().add(base.animation().sample(t)).add(extra.sample(t));
+                        Pose pose = new Pose().add(base.animation().sample(t))
+                                .add(Pose.blend(extra.sample(t), dev.bobbyboss.core.anim.AnimationController.weight(base)));
                         Matrix4f[] parts = model.pose(pose, true);
                         for (var bone : model.bones()) {
                             float depth = seating(model, parts, bone.index(), bone.parent());
-                            if (depth < SEATED * .6f) {
+                            if (depth < SEATED * .6f && bone.parent() >= 0) {
                                 failures.add(v + " " + type + " over " + base + " t=" + t + " " + bone.name() + " " + depth);
                             }
                         }

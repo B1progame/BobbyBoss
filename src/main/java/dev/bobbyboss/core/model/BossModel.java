@@ -73,7 +73,8 @@ public final class BossModel {
             }
         }
         if (grounded && out.length > 0) {
-            Matrix4f shift = new Matrix4f().translation(0, -min, 0);
+            // "air" is not a bone: it is the height of a hop, added after the hooves were set down
+            Matrix4f shift = new Matrix4f().translation(0, -min + pose.get("air")[4], 0);
             for (int i = 0; i < out.length; i++) out[i] = new Matrix4f(shift).mul(out[i]);
         }
         return out;

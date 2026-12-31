@@ -136,14 +136,14 @@ public enum Clip {
         return d > .05 ? 0 : 1 - d / .05;
     }
 
-    private static Pose crouch() {
+    static Pose crouch() {
         return new Pose().move("body", 0, -1.6, 0).rx("body", 5).rx("neck", 10)
                 .leg("front_left", -16, 30, -8).leg("front_right", -16, 30, -8)
                 .leg("rear_left", -26, 44, -12).leg("rear_right", -26, 44, -12);
     }
 
     /** Standing on the hind legs; rear legs counter the body pitch so the hooves stay planted. */
-    private static Pose reared(double pitch) {
+    static Pose reared(double pitch) {
         double a = -pitch;
         return new Pose().rx("body", pitch).rx("neck", a * .35).rx("head", a * .3)
                 .leg("rear_left", a - 24, 46, -22).leg("rear_right", a - 24, 46, -22)
@@ -153,7 +153,7 @@ public enum Clip {
                 .rx("tail", a * .7).rx("tail_end", 14);
     }
 
-    private static Pose impact() {
+    static Pose impact() {
         return new Pose().rx("body", 8).rx("neck", 24).rx("head", 8).rx("jaw", 10)
                 .leg("front_left", -20, 6, 6).leg("front_right", -20, 6, 6)
                 .leg("rear_left", -14, 12, -6).leg("rear_right", -14, 12, -6).rx("tail", 38);

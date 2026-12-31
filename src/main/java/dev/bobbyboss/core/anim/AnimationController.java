@@ -42,6 +42,15 @@ public final class AnimationController {
         flourishTime = 0;
     }
 
+    /** Clips that already act big only get a touch of the signature, so the two never fold him up. */
+    public static float weight(Clip under) {
+        return switch (under) {
+            case IDLE, WALK, TROT, TURN, STAGGER -> 1f;
+            case GALLOP, CHARGE -> .4f;
+            default -> .3f;
+        };
+    }
+
     public Pose tick(float ticks) {
         time += ticks * speed;
         age += ticks;
@@ -49,7 +58,8 @@ public final class AnimationController {
         current = age >= BLEND_TICKS ? target : Pose.lerp(from, target, Ease.IN_OUT.apply(age / BLEND_TICKS));
         Pose shown = current;
         if (flourish != null) {
-            shown = new Pose().add(current).add(flourish.sample(flourishTime));
+            shown = new Pose().add(current)
+                    .add(Pose.blend(flourish.sample(flourishTime), weight(clip)));
             flourishTime += ticks * flourishSpeed;
             if (flourishTime >= flourish.length()) flourish = null;
         }

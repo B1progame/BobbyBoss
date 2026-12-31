@@ -70,7 +70,15 @@ final class Gauntlet {
                 } else if (tick % 2 == 0 && tick < 60) {
                     var step = p.getLocation().add(0, 1, 0).toVector().subtract(from.toVector()).multiply(1.0 / 16);
                     Location at = from.clone();
-                    for (int i = 0; i < 16; i++) vfx.cloud(tick > 44 ? Vfx.DANGER : Vfx.GOLD, at.add(step), 1, 0);
+                    var rope = tick > 44 ? Vfx.DANGER : Vfx.GOLD;
+                    for (int i = 0; i < 24; i++) {
+                        at.add(step.clone().multiply(16.0 / 24));
+                        // two strands twisted round each other
+                        double a = i * .9 - tick * .5;
+                        vfx.cloud(rope, at.clone().add(Math.cos(a) * .18, Math.sin(a) * .18, 0), 1, 0);
+                        vfx.cloud(Vfx.DARK, at.clone().add(-Math.cos(a) * .18, -Math.sin(a) * .18, 0), 1, 0);
+                    }
+                    vfx.ring(p.getLocation().add(0, .9, 0), .7, rope);
                 }
             }
             if (tick == 60) {

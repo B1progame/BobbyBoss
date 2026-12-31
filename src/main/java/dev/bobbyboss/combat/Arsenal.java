@@ -265,6 +265,13 @@ public final class Arsenal {
             }
             if (tick % 5 == 0 && tick < 40) {
                 for (double r = 7; r < range; r += 3) field.vfx().ring(self.position(), r, Vfx.ORANGE);
+                // the safe circle in gold, and sparks standing on the ground that will erupt
+                field.vfx().ring(self.position(), 5.5, Vfx.GOLD);
+                for (int i = 0; i < 16; i++) {
+                    double q = i * Math.PI / 8 + tick * .03;
+                    field.vfx().particle(Particle.FLAME, self.position().add(Math.cos(q) * 9, .2, Math.sin(q) * 9),
+                            2, .2, .02);
+                }
             }
             return tick >= scaled(58);
         }
@@ -343,7 +350,18 @@ public final class Arsenal {
             if (tick == 0) cast(Clip.CHARGE_WINDUP, Sound.BLOCK_RESPAWN_ANCHOR_CHARGE);
             if (tick < 44) {
                 if (tick % 3 == 0) vfx.ring(at, range, Vfx.ORANGE);
-                if (tick % 2 == 0) vfx.spiral(at, 28 - tick * .4, 3, -tick, Vfx.DARK);
+                if (tick % 2 == 0) {
+                    vfx.spiral(at, 28 - tick * .4, 3, -tick, Vfx.DARK);
+                    // streaks running inwards show which way the pull goes
+                    for (int i = 0; i < 8; i++) {
+                        double q = i * Math.PI / 4;
+                        double out = 22 - (tick * .7 + i % 2 * 5) % 18;
+                        for (int k = 0; k < 4; k++) {
+                            vfx.cloud(Vfx.DARK, at.clone().add(Math.cos(q) * (out + k * .5), 1,
+                                    Math.sin(q) * (out + k * .5)), 1, 0);
+                        }
+                    }
+                }
                 for (Player p : field.targets()) {
                     var to = at.toVector().subtract(p.getLocation().toVector()).setY(0);
                     double d = to.length();
