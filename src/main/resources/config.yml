@@ -179,10 +179,12 @@ visuals:
   # sounds are always there)
   combat-texts: false
 
-# Geyser/Bedrock players cannot see the block model, so only they are shown a large brown horse
-# with golden armour in its place. Untested with a real Bedrock client.
+# Geyser/Bedrock players (see docs/BEDROCK.md). Untested with a real Bedrock client.
+# stand-in: only they are shown a large brown horse with golden armour in place of the block model
+# displays: they get the real model, which needs the GeyserDisplayEntity extension and its packs
+# auto: displays if Geyser runs on this server and the extension has its block meshes, else stand-in
 bedrock:
-  stand-in: true
+  mode: auto
   # Floodgate players are found automatically; list anyone else who plays on Bedrock
   players: []
 

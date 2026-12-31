@@ -1,11 +1,12 @@
 # BobbyBoss 0.1.0-alpha - The Ten-Thousandth Clone
 
-A Paper raid boss for vanilla clients: no mods, no resource pack, no other plugins.
+A Paper raid boss for vanilla Java clients: no mods, no resource pack, no other plugins. Bedrock players
+via Geyser see a plain horse instead of the model; see [docs/BEDROCK.md](docs/BEDROCK.md).
 German and English, chosen per player.
 
-> **Status: early version.** It runs on a Paper 26.3 test server with server-side stand-in players,
-> but no real client has ever played it, so looks, feel and balance are unverified. See
-> `docs/TEST_REPORT.md`.
+> **Status: early version.** Every attack has been checked to take health from a real protocol client on a
+> Paper 26.3 test server (a script, not a person), so looks, feel, balance and whether attacks can be
+> dodged are unverified. See `docs/TEST_REPORT.md`.
 
 ## Requirements
 Paper **26.3** and **Java 25**. No other version is supported or verified.
@@ -39,10 +40,14 @@ RAID (default) is meant to take about an hour for 20 players with fully enchante
 
 Eight phases, each with its own attacks, name, armour colour and transition: The Awakening, Golden
 Fury, The Labyrinth, The Clones (elite clones, he resists damage while they live), Meteor Storm,
-The Wild Hunt, Sky and Earth, The True Bobby. Bobby has 47 attacks of his own; each shows a warning
-and most a short hint on how to survive it. Each elite has three attacks nobody else uses and its own
-colours and effects: Swift (wind), Heavy (stone), Guardian (golden shields, a tether beam you break
-by hitting it) and Trickster (illusions).
+The Wild Hunt, Sky and Earth, The True Bobby.
+
+Bobby has 54 attacks of his own, among them laser eyes and six kinds of fast aimed shot that pick out
+single players (several at once in big groups). The elites have 15 attacks between them, none shared
+with him, and five more they perform **together** about every 20 seconds while at least two live:
+united charge, golden cage, turning beam square, united quake, herd and strike. Every attack shows a
+warning on the floor or a sight line. Attack names, hints and titles in chat are off
+(`visuals.combat-texts`).
 
 Halfway through every phase except the fourth he goes on a rampage and is then winded for a few
 seconds. From phase 5, with four or more players, a clone comes back to help him.
@@ -63,21 +68,28 @@ seconds. From phase 5, with four or more players, a clone comes back to help him
   the arena counts, players in the air or on pillars are shot down, standing inside him hurts.
 - Soft enrage after 75 minutes.
 
-### A fight that long is saved
-Health, phase, elite progress and everyone's damage are saved every few seconds.
+### He stays until he is beaten
+Only victory or `/bobby admin despawn` removes him. With nobody there he waits where he is, without
+healing. Health, phase and damage dealt are saved, so after a restart or crash he comes back where the
+fight stopped (near a player, or in the arena set with `setarena`). If `/kill` or a clean-up plugin
+removes his entities they are put back. `encounter.empty-arena-timeout-seconds` and
+`resume-grace-minutes` (both 0 = never) restore the old behaviour.
 
-- **Restart, crash, `/bobby admin despawn` or a wipe** (nobody in the arena for 5 minutes): he comes
-  back where the fight stopped, sized for the players present but at least half the previous raid.
-- **Abandoned:** after 30 minutes of server run time with nobody hitting him
-  (`encounter.resume-grace-minutes`; time the server is off does not count) the next fight starts fresh.
-- Victory and `/bobby admin reset confirm` clear it. Test fights are never saved.
+**Healing:** 0.003 % of max health per second in combat, 0.1 % per second once he has not been hit for
+6 seconds, plus 0.3 % for each player he kills (5 % in total at most). He never heals back into an
+earlier phase. NORMAL: none in combat; NIGHTMARE: 0.004 % and 0.15 %.
+
+### If nothing hurts
+Creative, spectator, invulnerability, Resistance V and Peaceful make a player immune; he is told so
+in the action bar. If another plugin cancels Bobby's hits (region protection, god mode), admins get a
+message. Riding a horse does not protect: a rider is as grounded as the horse.
 
 ## Commands
 | Command | Effect |
 |---|---|
 | `/bobby` | Menu: legend, progress, leaderboard, settings |
 | `/bobby status`, `stats`, `top` | Progress, own contribution, leaderboard |
-| `/bobby hud` | Toggle the progress bar |
+| `/bobby hud` | Toggle the progress bar at the top (off by default) |
 | `/bobby language de\|en\|auto` | Choose language (default: client language, else English) |
 | `/bobby admin spawn` / `test` | Test fight near you (both are the same) |
 | `/bobby admin despawn` | Stop a fight. A real fight is queued again after `retry-seconds` |
@@ -95,6 +107,10 @@ Every option is commented in `config.yml`. Invalid values are logged and replace
 Texts are in `lang/de_DE.yml` and `lang/en_US.yml` (MiniMessage). Your edited copies override the
 bundled ones; new keys fall back to the bundled text.
 
+## Progress
+Each counted kill sends the killer a private chat line: total of 10,000, percentage and their own
+kills. It can be switched off in the `/bobby` menu.
+
 ## The reward
 Only the armour: no items or experience unless you add them under `reward`. It is golden horse
 armour, unbreakable, identified by a persistent data marker (renaming ordinary armour does nothing).
@@ -102,8 +118,9 @@ While a horse wears it in its armour slot:
 
 - it takes no damage except administrative `/kill`, and is rescued from the void,
 - it is 25 % faster, jumps higher and survives 8 blocks more fall,
-- it walks on water over melting frosted ice. Vanilla Frost Walker only works on a mob's feet slot,
-  so the plugin emulates it and turns leftover ice back into water.
+- it walks on water over melting frosted ice, also when jumping or galloping onto it. Vanilla Frost
+  Walker only works on a mob's feet slot, so the plugin emulates it and turns leftover ice back into
+  water.
 
 Item names and lore follow the player's **client** language. `/bobby language` changes messages and
 menus only.
@@ -127,10 +144,13 @@ The Paper build is pinned in `gradle.properties`.
 colours. They are **not** Minecraft screenshots.
 
 ## Known limitations
-- Never seen by a real client: look, feel, balance and whether attacks can be dodged are untested.
+- Never played by a person: look, feel, balance and whether attacks can be dodged are untested.
+- Turning while attacking or a pose such as rearing can still put part of the model into a wall for a
+  moment.
+- Bedrock: Geyser was not run and no Bedrock client was used.
 - The reward armour protects the horse wearing it; dropped as an item it can still be destroyed.
 - Entity load: the boss is 128 displays at HIGH and each elite 70, so phase 4 is about 420, above
-  the 50-100 target for the boss. Meteor waves add about 150 short-lived displays. Use `visuals.quality: MEDIUM` or `LOW` if it lags.
+  the 50-100 target for the boss. The arena radius is now 48 blocks. Meteor waves add about 150 short-lived displays. Use `visuals.quality: MEDIUM` or `LOW` if it lags.
 - No real pathfinding: Bobby steers around small obstacles and returns to the arena centre if stuck.
   Build the arena flat and open.
 - Arrows only hit the body box; the head box is melee only.

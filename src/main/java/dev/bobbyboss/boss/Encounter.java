@@ -287,8 +287,8 @@ public final class Encounter implements Battlefield {
     /* damage intake */
 
     private void standIns() {
-        List<Player> viewers = settings.bedrockStandIn
-                ? audience().stream().filter(p -> Bedrock.is(p, settings.bedrockNames)).toList() : List.of();
+        List<Player> viewers = Bedrock.displaysWork(settings.bedrockMode, plugin.getDataFolder().getParentFile())
+                ? List.of() : audience().stream().filter(p -> Bedrock.is(p, settings.bedrockNames)).toList();
         Bedrock.viewers(viewers);
         boss.standIn(plugin, viewers);
         elites.forEach(f -> f.standIn(plugin, viewers));

@@ -1,5 +1,7 @@
 package dev.bobbyboss.bedrock;
 
+import dev.bobbyboss.core.config.Settings;
+import java.io.File;
 import java.util.List;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -31,6 +33,18 @@ public final class Bedrock {
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
             return p.getUniqueId().getMostSignificantBits() == 0;
         }
+    }
+
+    /**
+     * Whether Bedrock players can see block displays here: only knowable when Geyser runs as a plugin
+     * on this server, where the extension's files are in reach.
+     */
+    public static boolean displaysWork(Settings.BedrockMode mode, File plugins) {
+        return switch (mode) {
+            case DISPLAYS -> true;
+            case STAND_IN -> false;
+            case AUTO -> new File(plugins, "Geyser-Spigot/extensions/geyserdisplayentity/block_meshes.json").isFile();
+        };
     }
 
     /** Who needs the particle stand-ins right now. */
