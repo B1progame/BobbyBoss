@@ -235,6 +235,8 @@ fight:
   corral-hint: "<red>Leave the ring through the gap!"
   heal: "<red>Bobby feeds on {0}!"
 gui:
+  personal-rank: "<gray>Rank: {0}"
+  personal-lifetime: "<gray>All time: {0} clones"
   "yes": "yes"
   "no": "no"
   title: "The Legend of Bobby"
@@ -265,31 +267,25 @@ gui:
   "on": "<green>on"
   "off": "<red>off"
 cmd:
+  usage: "<gray>/bobby"
+  console-usage: "<gray>bobby admin <reload|setkills n|reset confirm|despawn|givearmor player|debug> (everything else is in the in-game menu)"
+  real-spawned: "<green>The real Bobby has been called. Defeating him counts and drops the armour."
+  real-pending: "<red>Bobby is already on his way or being fought. There is only one."
+  real-done: "<red>Bobby has already been defeated in this cycle."
   check-none: "<red>Look at a horse (10 blocks at most)."
   check-facts: "<gray>Colour: <yellow>{0}<gray>, tamed: <yellow>{1}<gray>, world: <yellow>{2}"
   check-counts: "<green>This horse counts."
   no-permission: "<red>You do not have permission for that."
-  player-only: "<red>This command only works in game."
-  usage: "<gray>/bobby [status|stats|top|hud|language de|en|auto]"
-  admin-usage: "<gray>/bobby admin <spawn|test|despawn|setkills|addkills|reset|setarena|reload|cleanup|attack|phase|model|animation|debug|givearmor|check>"
   status: "<gold>Clones: <yellow>{0} / {1} <gray>({2} left)"
-  stats: "<gold>Your contribution: <yellow>{0} clones <gray>(rank {1})"
-  top-header: "<gold><bold>Leaderboard"
-  top-line: "<gray>{0}. <yellow>{1} <gray>- {2}"
-  top-empty: "<gray>Nobody yet."
-  hud: "<gray>Progress bar: {0}"
-  language: "<green>Language set: {0}"
-  language-auto: "automatic"
   bad-number: "<red>Please enter a valid number."
   kills-set: "<green>Progress: {0}"
-  reset-confirm: "<red>Really reset everything? /bobby admin reset confirm"
+  reset-confirm: "<red>Really reset everything? bobby admin reset confirm"
   reset-done: "<green>Progress reset."
   arena-set: "<green>Arena centre set."
   reloaded: "<green>Configuration reloaded."
   cleaned: "<green>Removed {0} orphaned entities."
   busy: "<red>A fight is already running."
   no-fight: "<red>No fight is running."
-  about: "<gold>BobbyBoss <gray>- created by <yellow>B1progame"
   no-space: "<red>Not enough room here (solid ground, clear area, open sky)."
   spawned: "<green>Test fight started. It does not count towards progress."
   test-gamemode: "<yellow>You are in creative or spectator mode: Bobby will not attack you."
@@ -297,7 +293,7 @@ cmd:
   despawned: "<green>Fight ended."
   unknown: "<red>Unknown: {0}"
   attack-queued: "<green>Attack started: {0}"
-  attack-noelite: "<red>That elite is not in the fight. Use /bobby admin phase 4 first."
+  attack-noelite: "<red>That elite is not in the fight. Choose Phase 4 in the admin menu first."
   attack-busy: "<red>Bobby is busy."
   phase-set: "<green>Phase {0}"
   preview: "<green>Preview for 30 seconds: {0}"
@@ -334,3 +330,78 @@ advancement:
   kills_other:
     title: "{0} Clones"
     description: "Defeat {0} Bobby clones yourself"
+drop:
+  owner: "Only {0} can claim it"
+  claim: "<gold>Right-click the armour to claim it"
+  not-yours: "<red>This armour belongs to {0}"
+  full: "<red>Make room in your inventory first - it will wait for you"
+admin:
+  title-main: "Bobby admin"
+  title-kills: "Clone counter"
+  title-reset: "Really reset?"
+  title-attacks: "Start an attack"
+  title-animations: "Animation preview"
+  title-models: "Model preview"
+  title-armour: "Give the armour"
+  state: "<gold>Right now"
+  state-kills: "<yellow>{0} / {1} clones"
+  fight-none: "<gray>No fight running"
+  fight-test: "<aqua>A test fight is running"
+  fight-real: "<red>The real fight is running"
+  phase: "<gold>Phase {0}"
+  phase-lore: "<gray>Jumps the running fight to this phase"
+  set: "<gold>Set to {0}"
+  set-goal-lore: "<red>Calls Bobby: the real fight begins"
+  give-lore: "<gray>Click to give one armour"
+  debug: "<gold>Debug info"
+  debug-lore: "<gray>Click to refresh"
+  back:
+    name: "<yellow>Back"
+  next:
+    name: "<yellow>Next page"
+  previous:
+    name: "<yellow>Previous page"
+  test:
+    name: "<aqua>Test fight"
+    lore1: "<gray>A practice Bobby next to you."
+    lore2: "<red>NO reward and NO progress."
+  spawn:
+    name: "<gold>Spawn the real boss"
+    lore1: "<gray>Defeating him counts and drops the armour."
+    lore2: "<gray>Refused while a Bobby exists or is coming."
+  despawn:
+    name: "<red>Despawn"
+    lore1: "<gray>Ends the running fight."
+    lore2: "<gray>A real Bobby comes back later."
+  kills:
+    name: "<gold>Clone counter"
+    lore1: "<gray>Set or add kills"
+  reset:
+    name: "<red>Reset progress"
+    lore1: "<gray>Asks first"
+  arena:
+    name: "<gold>Set arena here"
+    lore1: "<gray>Where the real Bobby appears"
+  attacks:
+    name: "<gold>Attacks"
+    lore1: "<gray>Start any attack in the running fight"
+  models:
+    name: "<gold>Model preview"
+  animations:
+    name: "<gold>Animation preview"
+  armour:
+    name: "<gold>Give armour"
+    lore1: "<gray>Pick a player"
+  check:
+    name: "<gold>Check horse"
+    lore1: "<gray>Look at a horse, open this and click"
+  reload:
+    name: "<gold>Reload config"
+  cleanup:
+    name: "<gold>Clean up"
+    lore1: "<gray>Removes leftover plugin entities"
+  reset-no:
+    name: "<green>No, go back"
+  reset-yes:
+    name: "<red><bold>Yes, reset everything"
+    lore1: "<gray>Counter, leaderboard and any real fight"

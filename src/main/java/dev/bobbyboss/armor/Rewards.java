@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -31,18 +32,25 @@ public final class Rewards implements Listener {
     }
 
     /** test fights have no encounter state to complete, only a reward to record. */
-    public void grant(String encounterId, Map<UUID, Double> damage, UUID finalBlow, boolean test) {
+    /** spot is where the armour appears; null hands it out to the inventory instead. */
+    public void grant(String encounterId, Map<UUID, Double> damage, UUID finalBlow, Location spot) {
         ProgressState state = plugin.store().state();
         List<UUID> winners = plugin.settings().rewardPolicy.winners(damage, finalBlow, encounterId.hashCode());
-        boolean fresh = test ? state.decideReward(encounterId, winners)
-                : state.completeEncounter(encounterId, winners, plugin.settings().repeatable);
-        if (!fresh) return;
-        if (!test) {
-            var participants = damage.entrySet().stream().filter(e -> e.getValue() > 0).map(Map.Entry::getKey)
-                    .collect(java.util.stream.Collectors.toSet());
-            advancements.earn(state, participants, winners);
+        var known = state.drops.stream().map(d -> d.item).collect(java.util.stream.Collectors.toSet());
+        if (!state.completeEncounter(encounterId, winners, plugin.settings().repeatable)) return;
+        if (winners.isEmpty()) plugin.getLogger().warning("Bobby fell without a recorded fighter: no armour to give.");
+        var participants = damage.entrySet().stream().filter(e -> e.getValue() > 0).map(Map.Entry::getKey)
+                .collect(java.util.stream.Collectors.toSet());
+        advancements.earn(state, participants, winners);
+        if (spot != null) {
+            Location safe = RewardDrops.safeSpot(spot);
+            state.dropAt(winners, safe.getWorld().getName(), safe.getX(), safe.getY(), safe.getZ());
         }
         plugin.store().saveNow();
+        // the reveal waits until he has finished collapsing
+        for (var drop : state.drops) {
+            if (!drop.revealed && !known.contains(drop.item)) plugin.drops().announce(drop, 160);
+        }
         for (UUID id : damage.keySet()) {
             Player p = Bukkit.getPlayer(id);
             if (p != null) extras(p);

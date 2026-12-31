@@ -122,6 +122,7 @@ public final class Encounter implements Battlefield {
     private int teamEnded;
     private UUID targetId;
     private UUID finalBlow;
+    private boolean settled;
     private int stateTicks;
     private int age;
     private int recovery = 40;
@@ -1089,9 +1090,22 @@ public final class Encounter implements Battlefield {
         vfx.sound(boss.position(), Sound.ENTITY_HORSE_DEATH, 3f, .5f);
     }
 
+    /** Where he is when he dies; the reward appears there. */
+    public Location deathSpot() {
+        return boss.position();
+    }
+
+    /** Records the victory once, early in the collapse, so no restart can bring him back or lose the reward. */
+    private void settle() {
+        if (settled) return;
+        settled = true;
+        plugin.bosses().killed(this, new HashMap<>(damage), finalBlow);
+    }
+
     private void dying() {
         Location at = boss.position();
         if (stateTicks == 1) {
+            settle();
             eliteAttacks.clear();
             boss.removeHitbox();
             elites.forEach(Fighter::remove);
@@ -1279,9 +1293,9 @@ public final class Encounter implements Battlefield {
         // once he is falling he has been killed: no despawn, unload or shutdown brings him back
         if (state == State.DYING) outcome = Outcome.DEFEATED;
         if (outcome == Outcome.ABORTED) remember();
+        else settle();
         List<Player> audience = audience();
-        Map<UUID, Double> dealt = new HashMap<>(damage);
         dispose();
-        plugin.bosses().ended(this, outcome, dealt, finalBlow, audience);
+        plugin.bosses().ended(this, outcome, audience);
     }
 }

@@ -1,12 +1,12 @@
 # BobbyBoss 0.1.0-alpha. Invalid values are reported in the console and replaced by defaults.
-# /bobby admin reload applies changes. A running fight keeps the settings it started with.
+# /bobby admin (Reload config) applies changes. A running fight keeps the settings it started with.
 
 # Leave this alone: it lets updates replace outdated balance values (old file is kept as .v1.bak)
 config-version: 5
 
 # One shared total: every player's kills go into the same counter.
 # A kill counts when a player lands it on a horse of a listed colour that is not tamed.
-# Aim at a horse and use /bobby admin check to see why it does or does not count.
+# Aim at a horse and use /bobby admin (Check horse) to see why it does or does not count.
 progression:
   required-kills: 10000
   # Horse.Color names: WHITE CREAMY CHESTNUT BROWN BLACK GRAY DARK_BROWN
@@ -22,7 +22,7 @@ progression:
   kill-advancements: [1, 100, 1000, 2500, half]
 
 arena:
-  # set with /bobby admin setarena. Empty world = spawn near the player who finished the counter.
+  # set with /bobby admin (Set arena here). Empty world = spawn near the player who finished the counter.
   world: ''
   x: 0
   y: 64
@@ -30,7 +30,7 @@ arena:
   radius: 48
 
 encounter:
-  # 0 = he never leaves: only defeat or /bobby admin despawn removes him. Above 0, he leaves after
+  # 0 = he never leaves: only defeat or /bobby admin (Despawn) removes him. Above 0, he leaves after
   # that many seconds with nobody in the arena (health and phase are kept)
   empty-arena-timeout-seconds: 0
   # 0 = an unfinished fight is never forgotten. Above 0, it is after that many minutes with nobody
@@ -214,11 +214,8 @@ armor:
 
 hud:
   # the progression bar at the top; off, because every counted kill reports progress in chat.
-  # /bobby hud toggles it for one player
+  # the /bobby menu toggles it for one player
   boss-bar: false
 
-test:
-  # keep false: test fights then never hand out permanent items
-  distribute-rewards: false
 
 debug: false

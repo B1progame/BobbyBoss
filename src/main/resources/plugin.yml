@@ -7,11 +7,8 @@ description: The Ten-Thousandth Clone - a vanilla-client raid boss.
 commands:
   bobby:
     description: Bobby's legend / Die Legende von Bobby
-    usage: /bobby [status|stats|top|hud|language|about|admin]
+    usage: /bobby [admin]
 permissions:
-  bobby.use:
-    description: Player commands
-    default: true
   bobby.admin:
-    description: Administration and testing
-    default: op
+    description: Administration and testing. Operators always have it; grant it explicitly to anyone else.
+    default: false

@@ -13,6 +13,9 @@ import dev.bobbyboss.listeners.ProgressListener;
 import dev.bobbyboss.persistence.Store;
 import dev.bobbyboss.ui.Hud;
 import dev.bobbyboss.ui.Menu;
+import dev.bobbyboss.armor.RewardDrops;
+import dev.bobbyboss.commands.AdminActions;
+import dev.bobbyboss.ui.AdminMenu;
 import dev.bobbyboss.util.Lang;
 import dev.bobbyboss.util.Tags;
 import org.bukkit.command.PluginCommand;
@@ -25,6 +28,9 @@ public final class BobbyPlugin extends JavaPlugin {
     private Store store;
     private Hud hud;
     private Menu menu;
+    private AdminMenu adminMenu;
+    private AdminActions adminActions;
+    private RewardDrops drops;
     private LegendaryArmor armor;
     private ProtectionListener protection;
     private Rewards rewards;
@@ -57,6 +63,9 @@ public final class BobbyPlugin extends JavaPlugin {
         rewards = new Rewards(this);
         hud = new Hud(this);
         menu = new Menu(this);
+        adminMenu = new AdminMenu(this);
+        adminActions = new AdminActions(this);
+        drops = new RewardDrops(this);
         bosses = new BossManager(this);
         protection = new ProtectionListener(this);
 
@@ -66,6 +75,8 @@ public final class BobbyPlugin extends JavaPlugin {
         pm.registerEvents(new BossListener(this), this);
         pm.registerEvents(protection, this);
         pm.registerEvents(menu, this);
+        pm.registerEvents(adminMenu, this);
+        pm.registerEvents(drops, this);
         pm.registerEvents(hud, this);
         pm.registerEvents(rewards, this);
 
@@ -83,6 +94,7 @@ public final class BobbyPlugin extends JavaPlugin {
         tick++;
         bosses.tick();
         protection.tick(tick);
+        drops.tick();
         if (tick % 20 == 0) hud.refresh();
         if (tick % 100 == 0) rewards.deliverAll();
     }
@@ -91,6 +103,8 @@ public final class BobbyPlugin extends JavaPlugin {
     public void onDisable() {
         if (bosses != null) bosses.shutdown();
         if (menu != null) menu.closeAll();
+        if (adminMenu != null) adminMenu.closeAll();
+        if (drops != null) drops.shutdown();
         if (hud != null) hud.shutdown();
         if (protection != null) protection.shutdown();
         if (store != null && store.loaded()) store.saveNow();
@@ -126,6 +140,18 @@ public final class BobbyPlugin extends JavaPlugin {
 
     public Menu menu() {
         return menu;
+    }
+
+    public AdminMenu adminMenu() {
+        return adminMenu;
+    }
+
+    public AdminActions adminActions() {
+        return adminActions;
+    }
+
+    public RewardDrops drops() {
+        return drops;
     }
 
     public LegendaryArmor armor() {

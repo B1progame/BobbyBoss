@@ -84,7 +84,6 @@ public final class Settings {
     public final List<RewardItem> rewardItems;
     public final List<String> rewardCommands;
     public final boolean repeatable;
-    public final boolean testRewards;
     public final boolean armorProtection;
     public final boolean armorEffects;
     public final boolean voidRescue;
@@ -252,7 +251,6 @@ public final class Settings {
         rewardItems = List.copyOf(items);
         rewardCommands = strings("reward.commands", List.of());
         repeatable = bool("encounter.repeatable", true);
-        testRewards = bool("test.distribute-rewards", false);
         armorProtection = bool("armor.protection", true);
         armorEffects = bool("armor.effects", true);
         voidRescue = bool("armor.void-rescue", true);

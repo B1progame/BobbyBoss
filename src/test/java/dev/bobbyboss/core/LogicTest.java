@@ -274,4 +274,25 @@ class LogicTest {
         loaded.reset();
         assertEquals(120L, loaded.lifetime.get(id));
     }
+
+    @Test
+    void oneVictoryMakesOneDropPerWinnerAndItSurvivesRestarts(@TempDir Path dir) throws Exception {
+        ProgressState s = new ProgressState();
+        UUID p = UUID.randomUUID();
+        for (int fight = 1; fight <= 2; fight++) {
+            String id = s.encounterId;
+            assertTrue(s.completeEncounter(id, List.of(p), true));
+            s.dropAt(List.of(p), "world", 1, 64, 2);
+            assertFalse(s.completeEncounter(id, List.of(p), true), "never twice");
+            assertEquals(fight, s.drops.size());
+            assertFalse(s.pendingArmor.containsKey(p), "lying in the world, not waiting for the inventory too");
+        }
+        StateFile file = new StateFile(dir.resolve("state.yml"));
+        file.write(StateFile.serialise(s), 1);
+        ProgressState back = file.load();
+        assertEquals(2, back.drops.size());
+        assertEquals(p, back.drops.getFirst().winner);
+        assertEquals(64, back.drops.getFirst().y);
+        assertFalse(back.drops.get(0).item.equals(back.drops.get(1).item));
+    }
 }

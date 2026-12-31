@@ -29,6 +29,8 @@ public final class ProgressState {
     public final Set<String> rewarded = new LinkedHashSet<>();
     /** Armours decided but not yet handed over: player -> item ids. */
     public final Map<UUID, List<String>> pendingArmor = new HashMap<>();
+    /** Armours floating in the world, waiting for their winner. */
+    public final List<Drop> drops = new ArrayList<>();
     /** Advancements earned but not yet given: player -> ids. */
     public final Map<UUID, List<String>> pendingAdvancements = new HashMap<>();
     private final Set<UUID> countedDeaths = new LinkedHashSet<>();
@@ -87,6 +89,19 @@ public final class ProgressState {
         return true;
     }
 
+    /** Turns what {@link #decideReward} just recorded into armours lying at a spot, one per winner. */
+    public void dropAt(List<UUID> winners, String world, double x, double y, double z) {
+        for (int i = 0; i < winners.size(); i++) {
+            List<String> items = pendingArmor.get(winners.get(i));
+            if (items == null || items.isEmpty()) continue;
+            // several winners stand in a circle
+            double a = Math.PI * 2 * i / winners.size();
+            double r = winners.size() == 1 ? 0 : Math.max(2, winners.size() * .35);
+            drops.add(new Drop(items.removeLast(), winners.get(i), world, x + Math.cos(a) * r, y, z + Math.sin(a) * r));
+            if (items.isEmpty()) pendingArmor.remove(winners.get(i));
+        }
+    }
+
     public void reset() {
         kills = 0;
         status = EncounterStatus.COLLECTING;
@@ -118,6 +133,7 @@ public final class ProgressState {
         m.put("notifications-off", notificationsOff.stream().map(UUID::toString).toList());
         m.put("rewarded", new ArrayList<>(rewarded));
         m.put("pending-armor", keys(pendingArmor));
+        m.put("drops", drops.stream().map(Drop::toMap).toList());
         m.put("pending-advancements", keys(pendingAdvancements));
         return m;
     }
@@ -145,6 +161,7 @@ public final class ProgressState {
                 new ArrayList<>(((List<?>) v).stream().map(Object::toString).toList())));
         map(m.get("pending-advancements")).forEach((k, v) -> s.pendingAdvancements.put(k,
                 new ArrayList<>(((List<?>) v).stream().map(Object::toString).toList())));
+        list(m.get("drops")).forEach(o -> s.drops.add(Drop.fromMap((Map<?, ?>) o)));
         list(m.get("hud-hidden")).forEach(o -> s.hudHidden.add(UUID.fromString(o.toString())));
         list(m.get("notifications-off")).forEach(o -> s.notificationsOff.add(UUID.fromString(o.toString())));
         list(m.get("rewarded")).forEach(o -> s.rewarded.add(o.toString()));

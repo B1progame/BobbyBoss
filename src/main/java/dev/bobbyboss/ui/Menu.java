@@ -24,7 +24,7 @@ public final class Menu implements Listener {
     private static final int HUD = 47;
     private static final int NOTIFY = 49;
     private static final int LANGUAGE = 51;
-    private static final int[] RANKS = {29, 30, 31, 32, 33};
+    private static final int[] RANKS = {29, 30, 31, 32, 33, 38, 39, 40, 41, 42};
 
     private static final class Holder implements InventoryHolder {
         private Inventory inventory;
@@ -59,8 +59,12 @@ public final class Menu implements Listener {
                 lang.label(p, "gui.credits"))));
         inv.setItem(11, item(Material.GOLD_BLOCK, lang.label(p, "gui.progress"),
                 List.of(lang.label(p, "gui.progress-line", state.kills, required))));
-        inv.setItem(12, item(Material.IRON_SWORD, lang.label(p, "gui.personal"), List.of(lang.label(p,
-                "gui.personal-line", state.contributions.getOrDefault(p.getUniqueId(), 0L)))));
+        long mine = state.contributions.getOrDefault(p.getUniqueId(), 0L);
+        long rank = 1 + state.contributions.values().stream().filter(v -> v > mine).count();
+        inv.setItem(12, item(Material.IRON_SWORD, lang.label(p, "gui.personal"), List.of(
+                lang.label(p, "gui.personal-line", mine),
+                lang.label(p, "gui.personal-rank", mine == 0 ? "-" : String.valueOf(rank)),
+                lang.label(p, "gui.personal-lifetime", state.lifetime.getOrDefault(p.getUniqueId(), 0L)))));
         inv.setItem(13, item(Material.CLOCK, lang.label(p, "gui.remaining"), List.of(
                 lang.label(p, "gui.personal-line", Math.max(0, required - state.kills)))));
         inv.setItem(14, item(Material.NETHER_STAR, lang.label(p, "gui.status"), List.of(

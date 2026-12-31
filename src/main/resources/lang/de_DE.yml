@@ -235,6 +235,8 @@ fight:
   corral-hint: "<red>Raus aus dem Ring - durch die Lücke!"
   heal: "<red>Bobby heilt sich an {0}!"
 gui:
+  personal-rank: "<gray>Rang: {0}"
+  personal-lifetime: "<gray>Insgesamt: {0} Klone"
   "yes": "ja"
   "no": "nein"
   title: "Die Legende von Bobby"
@@ -265,31 +267,25 @@ gui:
   "on": "<green>an"
   "off": "<red>aus"
 cmd:
+  usage: "<gray>/bobby"
+  console-usage: "<gray>bobby admin <reload|setkills n|reset confirm|despawn|givearmor Spieler|debug> (alles andere ist im Menü im Spiel)"
+  real-spawned: "<green>Der echte Bobby wurde gerufen. Ein Sieg zählt und lässt die Rüstung fallen."
+  real-pending: "<red>Bobby ist schon unterwegs oder wird bekämpft. Es gibt nur einen."
+  real-done: "<red>Bobby wurde in diesem Durchlauf schon besiegt."
   check-none: "<red>Schau ein Pferd an (höchstens 10 Blöcke)."
   check-facts: "<gray>Farbe: <yellow>{0}<gray>, gezähmt: <yellow>{1}<gray>, Welt: <yellow>{2}"
   check-counts: "<green>Dieses Pferd zählt."
   no-permission: "<red>Dafür fehlt dir die Berechtigung."
-  player-only: "<red>Dieser Befehl geht nur im Spiel."
-  usage: "<gray>/bobby [status|stats|top|hud|language de|en|auto]"
-  admin-usage: "<gray>/bobby admin <spawn|test|despawn|setkills|addkills|reset|setarena|reload|cleanup|attack|phase|model|animation|debug|givearmor|check>"
   status: "<gold>Klone: <yellow>{0} / {1} <gray>(noch {2})"
-  stats: "<gold>Dein Beitrag: <yellow>{0} Klone <gray>(Platz {1})"
-  top-header: "<gold><bold>Rangliste"
-  top-line: "<gray>{0}. <yellow>{1} <gray>- {2}"
-  top-empty: "<gray>Noch niemand."
-  hud: "<gray>Fortschrittsleiste: {0}"
-  language: "<green>Sprache gesetzt: {0}"
-  language-auto: "automatisch"
   bad-number: "<red>Bitte gib eine gültige Zahl an."
   kills-set: "<green>Fortschritt: {0}"
-  reset-confirm: "<red>Wirklich alles zurücksetzen? /bobby admin reset confirm"
+  reset-confirm: "<red>Wirklich alles zurücksetzen? bobby admin reset confirm"
   reset-done: "<green>Fortschritt zurückgesetzt."
   arena-set: "<green>Arenamitte gesetzt."
   reloaded: "<green>Konfiguration neu geladen."
   cleaned: "<green>{0} verwaiste Objekte entfernt."
   busy: "<red>Es läuft bereits ein Kampf."
   no-fight: "<red>Es läuft kein Kampf."
-  about: "<gold>BobbyBoss <gray>- erstellt von <yellow>B1progame"
   no-space: "<red>Hier ist nicht genug Platz (fester Boden, freie Fläche, freier Himmel)."
   spawned: "<green>Testkampf gestartet. Er zählt nicht für den Fortschritt."
   test-gamemode: "<yellow>Du bist im Kreativ- oder Zuschauermodus: Bobby greift dich nicht an."
@@ -297,7 +293,7 @@ cmd:
   despawned: "<green>Kampf beendet."
   unknown: "<red>Unbekannt: {0}"
   attack-queued: "<green>Angriff ausgelöst: {0}"
-  attack-noelite: "<red>Dieser Elite ist nicht im Kampf. Erst /bobby admin phase 4."
+  attack-noelite: "<red>Dieser Elite ist nicht im Kampf. Erst im Admin-Menü Phase 4 wählen."
   attack-busy: "<red>Bobby ist gerade beschäftigt."
   phase-set: "<green>Phase {0}"
   preview: "<green>Vorschau für 30 Sekunden: {0}"
@@ -334,3 +330,78 @@ advancement:
   kills_other:
     title: "{0} Klone"
     description: "Besiege selbst {0} Bobby-Klone"
+drop:
+  owner: "Nur {0} kann sie nehmen"
+  claim: "<gold>Rechtsklick auf die Rüstung, um sie zu nehmen"
+  not-yours: "<red>Diese Rüstung gehört {0}"
+  full: "<red>Mach erst Platz im Inventar - sie wartet auf dich"
+admin:
+  title-main: "Bobby Admin"
+  title-kills: "Klonzähler"
+  title-reset: "Wirklich zurücksetzen?"
+  title-attacks: "Angriff starten"
+  title-animations: "Animationsvorschau"
+  title-models: "Modellvorschau"
+  title-armour: "Rüstung vergeben"
+  state: "<gold>Aktueller Stand"
+  state-kills: "<yellow>{0} / {1} Klone"
+  fight-none: "<gray>Kein Kampf läuft"
+  fight-test: "<aqua>Ein Testkampf läuft"
+  fight-real: "<red>Der echte Kampf läuft"
+  phase: "<gold>Phase {0}"
+  phase-lore: "<gray>Springt im laufenden Kampf in diese Phase"
+  set: "<gold>Auf {0} setzen"
+  set-goal-lore: "<red>Ruft Bobby: der echte Kampf beginnt"
+  give-lore: "<gray>Klicken gibt eine Rüstung"
+  debug: "<gold>Debug-Infos"
+  debug-lore: "<gray>Klicken zum Aktualisieren"
+  back:
+    name: "<yellow>Zurück"
+  next:
+    name: "<yellow>Nächste Seite"
+  previous:
+    name: "<yellow>Vorige Seite"
+  test:
+    name: "<aqua>Testkampf"
+    lore1: "<gray>Ein Übungs-Bobby neben dir."
+    lore2: "<red>KEINE Belohnung und KEIN Fortschritt."
+  spawn:
+    name: "<gold>Echten Boss rufen"
+    lore1: "<gray>Ein Sieg zählt und lässt die Rüstung fallen."
+    lore2: "<gray>Nicht möglich, solange ein Bobby da ist oder kommt."
+  despawn:
+    name: "<red>Entfernen"
+    lore1: "<gray>Beendet den laufenden Kampf."
+    lore2: "<gray>Ein echter Bobby kommt später wieder."
+  kills:
+    name: "<gold>Klonzähler"
+    lore1: "<gray>Klone setzen oder dazuzählen"
+  reset:
+    name: "<red>Fortschritt zurücksetzen"
+    lore1: "<gray>Fragt erst nach"
+  arena:
+    name: "<gold>Arena hier setzen"
+    lore1: "<gray>Wo der echte Bobby erscheint"
+  attacks:
+    name: "<gold>Angriffe"
+    lore1: "<gray>Jeden Angriff im laufenden Kampf starten"
+  models:
+    name: "<gold>Modellvorschau"
+  animations:
+    name: "<gold>Animationsvorschau"
+  armour:
+    name: "<gold>Rüstung vergeben"
+    lore1: "<gray>Spieler wählen"
+  check:
+    name: "<gold>Pferd prüfen"
+    lore1: "<gray>Pferd ansehen, Menü öffnen, klicken"
+  reload:
+    name: "<gold>Konfiguration neu laden"
+  cleanup:
+    name: "<gold>Aufräumen"
+    lore1: "<gray>Entfernt übrige Plugin-Entities"
+  reset-no:
+    name: "<green>Nein, zurück"
+  reset-yes:
+    name: "<red><bold>Ja, alles zurücksetzen"
+    lore1: "<gray>Zähler, Rangliste und echter Kampf"

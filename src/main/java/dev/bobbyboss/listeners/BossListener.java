@@ -85,7 +85,7 @@ public final class BossListener implements Listener {
         plugin.getLogger().warning("Bobby's hit on " + victim.getName() + " was cancelled by another plugin "
                 + "(region protection, god mode, team protection...).");
         for (Player p : plugin.getServer().getOnlinePlayers()) {
-            if (p.equals(victim) || p.hasPermission("bobby.admin")) plugin.lang().send(p, "fight.cancelled", victim.getName());
+            if (p.equals(victim) || dev.bobbyboss.commands.Access.admin(p)) plugin.lang().send(p, "fight.cancelled", victim.getName());
         }
     }
 

@@ -152,8 +152,14 @@ public final class BossManager {
         return Start.OK;
     }
 
-    public void ended(Encounter ended, Encounter.Outcome outcome, Map<UUID, Double> damage, UUID finalBlow,
-                      List<Player> audience) {
+    /** A real Bobby is dead: the victory is recorded and his armour appears where he fell. */
+    public void killed(Encounter dead, Map<UUID, Double> damage, UUID finalBlow) {
+        if (dead.test || !dead.id.equals(plugin.store().state().encounterId)) return; // or progress was reset
+        plugin.rewards().grant(dead.id, damage, finalBlow, dead.deathSpot()); // saves status and reward together
+        plugin.hud().refresh();
+    }
+
+    public void ended(Encounter ended, Encounter.Outcome outcome, List<Player> audience) {
         if (encounter == ended) encounter = null;
         ProgressState state = plugin.store().state();
         if (outcome == Encounter.Outcome.DEFEATED) {
@@ -161,24 +167,38 @@ public final class BossManager {
                 Bukkit.getScheduler().runTaskLater(plugin, () -> audience.stream().filter(Player::isOnline)
                         .forEach(p -> plugin.lang().send(p, "chat.final-question")), 60);
             }
-        } else {
-            audience.forEach(p -> plugin.lang().send(p, "chat.aborted"));
-        }
-        if (ended.test) {
-            if (outcome == Encounter.Outcome.DEFEATED && plugin.settings().testRewards) {
-                plugin.rewards().grant(ended.id, damage, finalBlow, true);
-            }
             return;
         }
-        if (!ended.id.equals(state.encounterId)) return; // progress was reset during the fight
-        if (outcome == Encounter.Outcome.DEFEATED) {
-            plugin.rewards().grant(ended.id, damage, finalBlow, false); // saves status and reward together
-        } else {
-            state.status = EncounterStatus.PENDING;
-            retryAt = ticks + plugin.settings().retrySeconds * 20L;
-            plugin.store().saveNow();
-        }
+        audience.forEach(p -> plugin.lang().send(p, "chat.aborted"));
+        if (ended.test || !ended.id.equals(state.encounterId)) return;
+        state.status = EncounterStatus.PENDING;
+        retryAt = ticks + plugin.settings().retrySeconds * 20L;
+        plugin.store().saveNow();
         plugin.hud().refresh();
+    }
+
+    public enum Real { OK, BUSY, PENDING, DONE, NO_SPACE, PEACEFUL }
+
+    /**
+     * Calls the real Bobby for the current cycle before the counter is full. Refused while any Bobby is
+     * around or waiting to appear, so a cycle can never get a second one.
+     */
+    public Real spawnReal(Player p) {
+        ProgressState state = plugin.store().state();
+        if (encounter != null) return Real.BUSY;
+        if (state.status == EncounterStatus.PENDING || state.status == EncounterStatus.ACTIVE) return Real.PENDING;
+        if (state.status == EncounterStatus.DEFEATED) return Real.DONE;
+        if (p.getWorld().getDifficulty() == Difficulty.PEACEFUL) return Real.PEACEFUL;
+        clearPreview();
+        Location at = plugin.settings().arena != null ? configuredArena() : null;
+        if (at == null) at = find(p);
+        if (at == null) return Real.NO_SPACE;
+        state.status = EncounterStatus.ACTIVE;
+        state.triggeredBy = p.getUniqueId();
+        plugin.store().saveNow();
+        encounter = new Encounter(plugin, at, state.encounterId, false);
+        plugin.hud().refresh();
+        return Real.OK;
     }
 
     public boolean despawn() {
