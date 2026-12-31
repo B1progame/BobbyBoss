@@ -63,10 +63,15 @@ public final class Lang {
         items.defaultLocale(Locale.US);
         List<Locale> german = List.of(Locale.GERMAN, Locale.GERMANY, Locale.of("de", "AT"), Locale.of("de", "CH"));
         for (String key : catalog.keys(Language.EN)) {
-            if (!key.startsWith("item.")) continue;
+            if (!key.startsWith("item.") || key.equals("item.armor.lore6")) continue;
             items.register("bobbyboss." + key, Locale.US, pattern(Language.EN, key));
             items.register("bobbyboss." + key, Locale.ENGLISH, pattern(Language.EN, key));
             for (Locale locale : german) items.register("bobbyboss." + key, locale, pattern(Language.DE, key));
+        }
+        // armour handed out before the sixth lore line was removed still asks for it: show nothing
+        for (Locale locale : java.util.stream.Stream.concat(java.util.stream.Stream.of(Locale.US, Locale.ENGLISH),
+                german.stream()).toList()) {
+            items.register("bobbyboss.item.armor.lore6", locale, new MessageFormat("", locale));
         }
         GlobalTranslator.translator().addSource(items);
     }

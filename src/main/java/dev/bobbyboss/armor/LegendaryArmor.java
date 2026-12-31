@@ -31,9 +31,9 @@ public final class LegendaryArmor {
         ItemMeta meta = stack.getItemMeta();
         meta.itemName(plugin.lang().itemText("item.armor.name").color(NamedTextColor.GOLD));
         List<Component> lore = new ArrayList<>();
-        for (int i = 1; i <= 6; i++) {
+        for (int i = 1; i <= 5; i++) {
             lore.add(plugin.lang().itemText("item.armor.lore" + i)
-                    .color(i == 1 || i == 6 ? NamedTextColor.YELLOW : NamedTextColor.GRAY)
+                    .color(i == 1 ? NamedTextColor.YELLOW : NamedTextColor.GRAY)
                     .decoration(TextDecoration.ITALIC, false));
         }
         meta.lore(lore);

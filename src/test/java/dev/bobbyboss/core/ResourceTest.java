@@ -64,6 +64,7 @@ class ResourceTest {
         used.removeIf(k -> k.equals("name.phase") || k.equals("fight.hint"));
         used.remove("gui.status");
         used.remove("item.armor.lore");
+        used.remove("item.armor.lore6"); // deliberately blank, for armour from older versions
         used.removeIf(k -> k.equals("name.colour") || k.equals("chat.ignored"));
         for (String colour : List.of("white", "creamy", "chestnut", "brown", "black", "gray", "dark_brown")) {
             used.add("name.colour." + colour);
@@ -78,7 +79,7 @@ class ResourceTest {
         for (AttackType t : AttackType.values()) {
             if (t.ordinal() >= AttackType.BEAM.ordinal() && t != AttackType.SUMMON) used.add("fight.hint." + t.key());
         }
-        for (int i = 1; i <= 6; i++) used.add("item.armor.lore" + i);
+        for (int i = 1; i <= 5; i++) used.add("item.armor.lore" + i);
         for (var r : dev.bobbyboss.core.progress.EligibilityRules.Rejection.values()) {
             if (r.ordinal() >= 2) used.add("chat.ignored-" + r.name().toLowerCase(Locale.ROOT).replace('_', '-'));
         }

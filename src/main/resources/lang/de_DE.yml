@@ -77,7 +77,6 @@ item:
     lore3: "Solange ein Pferd diese Rüstung trägt,"
     lore4: "kann ihm kein gewöhnlicher Schaden etwas anhaben."
     lore5: "Schneller, höhere Sprünge, Eisläufer."
-    lore6: "Bobby stirbt niemals."
 milestone:
   "2000": "<yellow>Zweitausend. Hörst du die Hufe?"
   "3000": "<yellow>Dreitausend. Er zählt mit."
