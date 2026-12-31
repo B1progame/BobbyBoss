@@ -1,70 +1,137 @@
 # Test report - 0.1.0-alpha
 
+Paper 26.3 build 278, Java 25, a throwaway offline server on 127.0.0.1. "Client" is a protocol 777 bot that
+logs in, moves and reads its own health; "stand-ins" are server-side fake players. Nobody has played this
+with eyes on a screen except the user's two Bedrock photos, so looks, feel and balance are unverified.
+
+## Every request and how it was checked
+**S** = verified on the server, **T** = unit test or render only, **N** = not verifiable here.
+
+| Request | Status | Evidence / open point |
+|---|---|---|
+| Shared 10,000 counter, any horse colour, kill lines in chat | S | 4 stand-in kills counted |
+| Cinematic birth ritual; pillars rise and hold | S | pillar height sampled: monotonic, then constant, nothing resent |
+| 74 attacks (54 Bobby, 15 elite, 5 team), all hurt | S | client lost health to each, table below |
+| Attack animations and particles | T | a contact sheet per attack from server recordings; software render |
+| Telegraph matches hit area | N | judged only from the sheets, not measured |
+| 8 phases, elite clones with own and team attacks | S | phases forced; elite attacks hurt the client |
+| Long fight for 20 players (about an hour) | T | calculation from the health formula, never played |
+| Always attackable; Strength and Sharpness count; damage shown | S | 12 swings: 124 without, 196 with Strength II |
+| Second status bar and attack texts removed | T | code removed |
+| Armour from every death (real, test, creative, no damage), repeatedly | S | six drops claimed |
+| Drop survives restart; only the winner takes it | S | claimed after restart; other stand-in got nothing |
+| Floating drop animation | T | displays counted on the server; no preview sheet of the sequence; full inventory and void/lava paths not exercised |
+| One real boss per cycle | T | refusal in code; two real kills in a row each gave one armour |
+| `/bobby` and `/bobby admin` only, chest menus, operators only | S | non-operator refused (also namespaced, no tab entries, stale menu); operator clicked every screen |
+| Explicit `bobby.admin` grant by a permission plugin | N | no permission plugin installed |
+| Armour: speed, jump, frost walker | S | speed 0.303 to 0.379, jump 0.779 to 1.029, armour 7, ice appears and melts |
+| Dropped armour item is immune | - | not a feature: protection covers the horse wearing it |
+| Achievements (fight, win, own kills) | S | first-kill advancement and winner flow; higher kill steps not reached |
+| German and English | T | key parity test |
+| Old configuration upgraded | S | first version's file: backed up, kill goal kept |
+| Credits B1progame | T | in menu and plugin.yml |
+| Bedrock: rotation, lighting, smoothness, drop | N | fixed from the pack maths and the user's photos; no Bedrock client here |
+| Bedrock server start with Geyser and Floodgate | S | see ZIP check below |
+
+## Performance (20 stand-ins, this container)
+| Situation | MSPT | Model displays | CPU of one core, with / without Geyser |
+|---|---|---|---|
+| idle, no boss | not sampled | 0 | 19 % / 20 % |
+| fight, phase 1 | 7.2-8.4 | 128 | 36 % / 35 % |
+| phase 4, four elites | 13.9-16.3 | 408 | 41 % / 51 % |
+| phase 8 | 15.7-19.0 | 128 | 41 % / 42 % |
+
+MSPT must stay under 50. Measured before the last change to the display update rate for Bedrock viewers.
+No Bedrock client was connected, so Geyser's translation cost is not included. The 99 % CPU the user saw
+was not reproduced.
+
+## Bedrock smoothness (simulation of the pack's formula, not a client)
+| | speed while a part moves at 1.00 | mean delay |
+|---|---|---|
+| before: 5 updates/s, exponential follow | 0.16 to 2.92 | 146 ms |
+| now: 10 updates/s, linear glide | 1.00 to 1.00 | 98 ms |
+
+## Attacks against the client
+Health lost (of 20) after the attack was forced alone.
+
+| Attack | By | Lost | Sheet |
+|---|---|---|---|
+| BEAM | Bobby | 4 | [sheet](preview/attacks/BEAM.png) |
+| BITE | Bobby | 20 | [sheet](preview/attacks/BITE.png) |
+| BOMB | Bobby | 4 | [sheet](preview/attacks/BOMB.png) |
+| BOOMERANG | Bobby | 17 | [sheet](preview/attacks/BOOMERANG.png) |
+| CHAIN_DASH | Bobby | 20 | [sheet](preview/attacks/CHAIN_DASH.png) |
+| CHAIN_SPARK | Bobby | 17 | [sheet](preview/attacks/CHAIN_SPARK.png) |
+| CHECKERBOARD | Bobby | 8 | [sheet](preview/attacks/CHECKERBOARD.png) |
+| CORRAL | Bobby | 4 | [sheet](preview/attacks/CORRAL.png) |
+| CROSSFIRE | Bobby | 17 | [sheet](preview/attacks/CROSSFIRE.png) |
+| CROWN_RAIN | Bobby | 2 | [sheet](preview/attacks/CROWN_RAIN.png) |
+| CYCLONE | Bobby | 4 | [sheet](preview/attacks/CYCLONE.png) |
+| DONUT | Bobby | 17 | [sheet](preview/attacks/DONUT.png) |
+| DUST_STORM | Bobby | 4 | [sheet](preview/attacks/DUST_STORM.png) |
+| ECHO | Bobby | 2 | [sheet](preview/attacks/ECHO.png) |
+| EMBER_TRAIL | Bobby | 2 | [sheet](preview/attacks/EMBER_TRAIL.png) |
+| FRACTURE | Bobby | 17 | [sheet](preview/attacks/FRACTURE.png) |
+| GHOST_HERD | Bobby | 20 | [sheet](preview/attacks/GHOST_HERD.png) |
+| GOLD_BOLTS | Bobby | 17 | [sheet](preview/attacks/GOLD_BOLTS.png) |
+| HALVES | Bobby | 4 | [sheet](preview/attacks/HALVES.png) |
+| HAVENS | Bobby | 4 | [sheet](preview/attacks/HAVENS.png) |
+| HAY_BARRAGE | Bobby | 8 | [sheet](preview/attacks/HAY_BARRAGE.png) |
+| HOOF_SLAM | Bobby | 17 | [sheet](preview/attacks/HOOF_SLAM.png) |
+| LASER_BURST | Bobby | 17 | [sheet](preview/attacks/LASER_BURST.png) |
+| LASER_EYES | Bobby | 8 | [sheet](preview/attacks/LASER_EYES.png) |
+| LASSO | Bobby | 17 | [sheet](preview/attacks/LASSO.png) |
+| LEAP | Bobby | 8 | [sheet](preview/attacks/LEAP.png) |
+| LOOK_AWAY | Bobby | 4 | [sheet](preview/attacks/LOOK_AWAY.png) |
+| MAGNET | Bobby | 4 | [sheet](preview/attacks/MAGNET.png) |
+| METEORS | Bobby | 8 | [sheet](preview/attacks/METEORS.png) |
+| MINES | Bobby | 17 | [sheet](preview/attacks/MINES.png) |
+| NEIGH | Bobby | 17 | [sheet](preview/attacks/NEIGH.png) |
+| NOOSE | Bobby | 8 | [sheet](preview/attacks/NOOSE.png) |
+| NOVA | Bobby | 4 | [sheet](preview/attacks/NOVA.png) |
+| ORBS | Bobby | 4 | [sheet](preview/attacks/ORBS.png) |
+| PENDULUM | Bobby | 2 | [sheet](preview/attacks/PENDULUM.png) |
+| PILLARS | Bobby | 17 | [sheet](preview/attacks/PILLARS.png) |
+| PYLONS | Bobby | 6 | [sheet](preview/attacks/PYLONS.png) |
+| REAR_KICK | Bobby | 17 | [sheet](preview/attacks/REAR_KICK.png) |
+| RINGS | Bobby | 17 | [sheet](preview/attacks/RINGS.png) |
+| SEEKERS | Bobby | 17 | [sheet](preview/attacks/SEEKERS.png) |
+| SHOE_VOLLEY | Bobby | 17 | [sheet](preview/attacks/SHOE_VOLLEY.png) |
+| SKY_KICK | Bobby | 17 | [sheet](preview/attacks/SKY_KICK.png) |
+| SNIPE | Bobby | 2 | [sheet](preview/attacks/SNIPE.png) |
+| SPIKES | Bobby | 4 | [sheet](preview/attacks/SPIKES.png) |
+| SPREAD | Bobby | 21 | [sheet](preview/attacks/SPREAD.png) |
+| STACK | Bobby | 4 | [sheet](preview/attacks/STACK.png) |
+| STALKER | Bobby | 17 | [sheet](preview/attacks/STALKER.png) |
+| STAMPEDE | Bobby | 17 | [sheet](preview/attacks/STAMPEDE.png) |
+| STATUE | Bobby | 17 | [sheet](preview/attacks/STATUE.png) |
+| SWEEP_BEAM | Bobby | 4 | [sheet](preview/attacks/SWEEP_BEAM.png) |
+| TAIL_WHIP | Bobby | 8 | [sheet](preview/attacks/TAIL_WHIP.png) |
+| TREMOR | Bobby | 4 | [sheet](preview/attacks/TREMOR.png) |
+| TRIPLE_STOMP | Bobby | 17 | [sheet](preview/attacks/TRIPLE_STOMP.png) |
+| WALL_WAVE | Bobby | 4 | [sheet](preview/attacks/WALL_WAVE.png) |
+| ANVIL_DROP | Heavy | 20 | [sheet](preview/attacks/ANVIL_DROP.png) |
+| BEAM_SQUARE | Team | 17 | [sheet](preview/attacks/BEAM_SQUARE.png) |
+| BELLY_FLOP | Heavy | 17 | [sheet](preview/attacks/BELLY_FLOP.png) |
+| BLADE_DASH | Swift | 8 | [sheet](preview/attacks/BLADE_DASH.png) |
+| BOULDER | Heavy | 17 | [sheet](preview/attacks/BOULDER.png) |
+| CYCLONE_TRAIL | Swift | 17 | [sheet](preview/attacks/CYCLONE_TRAIL.png) |
+| DECOYS | Trickster | 17 | [sheet](preview/attacks/DECOYS.png) |
+| GOLDEN_CAGE | Team | 17 | [sheet](preview/attacks/GOLDEN_CAGE.png) |
+| HERD_STRIKE | Team | 17 | [sheet](preview/attacks/HERD_STRIKE.png) |
+| HOOF_TRAPS | Trickster | 20 | [sheet](preview/attacks/HOOF_TRAPS.png) |
+| PHANTOM_BARRAGE | Trickster | 21 | [sheet](preview/attacks/PHANTOM_BARRAGE.png) |
+| QUAKE_PILLARS | Heavy | 17 | [sheet](preview/attacks/QUAKE_PILLARS.png) |
+| REBOUND | Swift | 4 | [sheet](preview/attacks/REBOUND.png) |
+| SHIELD_DOME | Guardian | 17 | [sheet](preview/attacks/SHIELD_DOME.png) |
+| SHIELD_WALL | Guardian | 4 | [sheet](preview/attacks/SHIELD_WALL.png) |
+| SWAP_STRIKE | Trickster | 17 | [sheet](preview/attacks/SWAP_STRIKE.png) |
+| SYNC_QUAKE | Team | 20 | [sheet](preview/attacks/SYNC_QUAKE.png) |
+| TEAM_CHARGE | Team | 17 | [sheet](preview/attacks/TEAM_CHARGE.png) |
+| TETHER | Guardian | 20 | [sheet](preview/attacks/TETHER.png) |
+| WIND_CROSS | Swift | 17 | [sheet](preview/attacks/WIND_CROSS.png) |
+
 ## Automated
-`./gradlew build` against `paper-api:26.3.build.278-stable`, Java 25: pass. Unit tests cover
-progression, rejection reasons, persistence, reward-once, 8-phase health (no hit skips a phase,
-elite gate), healing limits, winnability for 1-60 players and fight length arithmetic, saved-fight round trip, scaling, damage
-caps, dodges, attack selection (every attack in a phase, long phases show nearly all; own attacks per elite), language parity, config, and that
-no model joint comes loose in any frame.
-
-## Live server (Paper 26.3 build 278)
-Throwaway server outside the project, offline mode, 127.0.0.1, EULA accepted there only as the user
-authorised. At first no real client joined (bot libraries stop at protocol 26.1), so a throwaway harness
-added **server-side stand-in players** in Prot IV netherite. They do not move, aim or see.
-
-| Check | Result |
-|---|---|
-| Real sword kills: brown natural horses count; dark brown, white and tamed do not (dark brown was wrongly the default before) | pass |
-| Old config.yml migrated with a backup; DEFEATED state from the old version restarts the counter | pass |
-| Armour on a horse: speed 0.179 -> 0.223, jump 0.484 -> 0.734, armour 7, removed again on unequip | pass |
-| Frosted ice under an armoured horse on water, all gone within 10 s of removal | pass |
-| Armoured horse takes no fire/lava/explosion/fall/lightning/drown/magic damage; void rescue (earlier build) | pass |
-| 9,999 + one real kill -> birth ritual -> fight -> all phases and elite gate -> death (health lowered to 11,800) | pass |
-| Reward: exactly one golden horse armour, no diamonds; counter back to 0 | pass |
-| 33 earlier attacks forced with 20 stand-ins | run, no exceptions, hits at most 17 |
-| 14 newest attacks (10 stand-ins) and 12 elite attacks (8 stand-ins) forced | all start, no exceptions, about 2-3 ms per tick |
-| Saved fight: phase 6 at 32 %, server restart, resumed in phase 6; rampage and returning clone | pass |
-| Abandonment with the grace period set to 1 minute: saved fight dropped | pass |
-| Kill, ritual, fight, death, one armour, counter back to 0 (health lowered to 1,500) | pass |
-| Phases 1-8 forced, each uses its own attacks | pass |
-| Walls, slabs, water around him; sealed into stone twice | never inside a block when idle; he gets out |
-| Mace smash of 100 dealt 4.5; player on a 7-block pillar gets the sky kick; idle regrowth | pass |
-| Tick time with 20 stand-ins | about 4-12 ms |
-
-Bugs found and fixed here: the ritual crashed on a particle that needs a colour; several hits in one
-tick could skip a phase transition; breaking out of a box could strand him on top of it.
-
-## Real protocol client (after the "attacks do no damage" report)
-A raw protocol 777 client written for this (it logs in, moves, can ride and reads its own health) stood
-on the test server. **Attacks were forced one at a time with the other attacks suppressed, and the
-client had to lose health.** A control run without an attack lost none.
-
-| Check | Result |
-|---|---|
-| All 54 own attacks, 15 elite attacks, 5 team attacks | each took health from the client |
-| Attacks from 16-30 blocks (8 of them) | pass; laser eyes failed at 30 and was fixed |
-| 14 attacks against the client riding a horse | pass |
-| Cause of "no damage" | not reproduced for a standing Survival player. Found: riders counted as airborne and dodged ground attacks; Creative, Peaceful, Resistance V and protection plugins give no sign (they do now) |
-| Ridden armoured horse jumping onto water | frosted ice there on landing |
-| Kill line in chat; all colours | pass |
-| `/kill` on his entities; nobody nearby; restart | restored; waits with health; resumes phase and health |
-| Walls, fences, stairs, overhang, trees: 75 samples of the model | 72, then 73 clean; the rest momentary |
-| Bedrock stand-in (client listed as Bedrock) | created, visible only to it, damage counted once, removed afterwards |
-
-Not covered by this: the client does not see, hear or dodge.
-
-## Bedrock / Geyser
-Paper 26.3 build 278 with Geyser 2.12.2 b1352 and Floodgate 2.2.5 b143: both start; the self-built extension
-loads and reads the generated meshes. Geyser 2.13.0 b1360 refuses a 26.3 server without ViaVersion. Login
-checks were switched off for the test because Mojang's services are unreachable here. No Bedrock client joined.
-See `BEDROCK.md`.
-
-## Not verified
-- Anything seen or heard by a person: model, ritual, VFX, sounds, menus, Bedrock.
-- Whether each attack can actually be dodged by a moving player.
-- A real hour-long fight, balance with humans, long-run performance, the arena radius of 48.
-- Anything on a real Bedrock client.
-
-## Known limitations
-- The armour protects the horse wearing it; dropped as an item it can still be destroyed.
-- He dodges only between his own attacks.
+`./gradlew build` with unit tests: progression, persistence, one reward per winner, eight-phase health,
+healing limits, winnability for 1-60 players, saved fights, scaling, attack selection, language parity,
+configuration, model joints, Bedrock rotation maths.
