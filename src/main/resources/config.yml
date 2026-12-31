@@ -1,0 +1,223 @@
+# BobbyBoss 1.0.0. Invalid values are reported in the console and replaced by defaults.
+# /bobby admin (Reload config) applies changes. A running fight keeps the settings it started with.
+
+# Leave this alone: it lets updates replace outdated balance values (old file is kept as .v1.bak)
+config-version: 6
+
+# One shared total: every player's kills go into the same counter.
+# A kill counts when a player lands it on a horse of a listed colour that is not tamed.
+# Aim at a horse and use /bobby admin (Check horse) to see why it does or does not count.
+progression:
+  required-kills: 10000
+  # Horse.Color names: WHITE CREAMY CHESTNUT BROWN BLACK GRAY DARK_BROWN
+  # every colour counts; remove some to restrict it
+  horse-colors: [WHITE, CREAMY, CHESTNUT, BROWN, BLACK, GRAY, DARK_BROWN]
+  # false protects other players' tamed horses from being farmed
+  count-tamed-horses: false
+  # empty = all worlds
+  worlds: []
+  # message texts live in lang/*.yml under "milestone"
+  milestones: [1, 100, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 9999, 10000]
+  # personal advancements for a player's own counted kills, over all runs; "half" is half of required-kills
+  kill-advancements: [1, 100, 1000, 2500, half]
+
+arena:
+  # set with /bobby admin (Set arena here). Empty world = spawn near the player who finished the counter.
+  world: ''
+  x: 0
+  y: 64
+  z: 0
+  radius: 48
+
+encounter:
+  # 0 = he never leaves: only defeat or /bobby admin (Despawn) removes him. Above 0, he leaves after
+  # that many seconds with nobody in the arena (health and phase are kept)
+  empty-arena-timeout-seconds: 0
+  # 0 = an unfinished fight is never forgotten. Above 0, it is after that many minutes with nobody
+  # hitting him (server downtime does not count)
+  resume-grace-minutes: 0
+  retry-seconds: 30
+  # true = the counter starts again after a victory
+  repeatable: true
+
+difficulty:
+  # NORMAL (small groups), RAID (default: a hard fight for ~20 netherite players), NIGHTMARE
+  preset: RAID
+  # replace "preset" with a number to override one value
+  overrides:
+    health: preset
+    health-per-extra-player: preset
+    # extra health that grows with the square of the player count, up to 20 players
+    health-growth: preset
+    max-damage-per-hit: preset
+    max-damage-per-player-per-second: preset
+    # fraction of max health healed per player Bobby kills, and the total limit
+    heal-per-player-kill: preset
+    heal-cap: preset
+    # soft enrage, 0 = never
+    enrage-after-seconds: preset
+    attack-damage-multiplier: preset
+    # no boss hit ever removes more than this from a player (20 = full health)
+    max-damage-to-a-player: preset
+    recovery-multiplier: preset
+    cooldown-multiplier: preset
+    elite-health-per-extra-player: preset
+    dodge-cooldown-ticks: preset
+    sprint-chance: preset
+    # fraction of max health per second: after 6 s without a hit, and during combat
+    regen-per-second-idle: preset
+    regen-per-second-in-combat: preset
+    # how much of a mace smash from a fall counts
+    smash-damage-factor: preset
+
+boss:
+  # 1.0 = ordinary horse
+  scale: 2.2
+  walk-speed: 0.32
+  run-speed: 0.62
+
+phases:
+  # health fraction at which phases 2 to 8 begin. Phase 4 calls the elite clones.
+  thresholds: [0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125]
+  damage-reduction-while-elites-live: 0.4
+  guardian-extra-reduction: 0.15
+  # optional: replace the attack set of a phase, e.g.
+  # attacks:
+  #   1: [hoof_slam, stampede, bite]
+
+attacks:
+  hoof_slam: {damage: 11, range: 20, cooldown-seconds: 7, knockback: 1.0}
+  stampede: {damage: 12, range: 44, cooldown-seconds: 9, knockback: 1.4}
+  rear_kick: {damage: 9, range: 11, cooldown-seconds: 5, knockback: 1.5}
+  fracture: {damage: 8, range: 32, cooldown-seconds: 12, knockback: 0.5}
+  leap: {damage: 13, range: 14, cooldown-seconds: 11, knockback: 1.1}
+  cyclone: {damage: 10, range: 13, cooldown-seconds: 11, knockback: 1.6}
+  # range is the radius of each falling hoof
+  meteors: {damage: 12, range: 4.2, cooldown-seconds: 13, knockback: 0.8}
+  chain_dash: {damage: 10, range: 28, cooldown-seconds: 15, knockback: 1.2}
+  neigh: {damage: 8, range: 32, cooldown-seconds: 17, knockback: 1.8}
+  # range is the radius of the ring
+  corral: {damage: 13, range: 14, cooldown-seconds: 22, knockback: 0.9}
+  beam: {damage: 9, range: 48, cooldown-seconds: 10, knockback: 1.2}
+  sweep_beam: {damage: 10, range: 34, cooldown-seconds: 18, knockback: 1.2}
+  mines: {damage: 9, range: 3.4, cooldown-seconds: 16, knockback: 1.0}
+  checkerboard: {damage: 10, range: 34, cooldown-seconds: 17, knockback: 0.8}
+  donut: {damage: 11, range: 30, cooldown-seconds: 13, knockback: 1.4}
+  rings: {damage: 9, range: 36, cooldown-seconds: 15, knockback: 1.0}
+  chain_spark: {damage: 8, range: 13, cooldown-seconds: 12, knockback: 0.6}
+  magnet: {damage: 11, range: 18, cooldown-seconds: 16, knockback: 1.6}
+  tail_whip: {damage: 9, range: 12, cooldown-seconds: 6, knockback: 1.8}
+  bite: {damage: 8, range: 11, cooldown-seconds: 4.5, knockback: 0.8}
+  triple_stomp: {damage: 8, range: 24, cooldown-seconds: 14, knockback: 1.1}
+  boomerang: {damage: 9, range: 40, cooldown-seconds: 11, knockback: 1.2}
+  pillars: {damage: 10, range: 48, cooldown-seconds: 11, knockback: 1.0}
+  hay_barrage: {damage: 10, range: 4.5, cooldown-seconds: 12, knockback: 1.0}
+  dust_storm: {damage: 4, range: 10, cooldown-seconds: 25, knockback: 0.3}
+  stack: {damage: 22, range: 6, cooldown-seconds: 17, knockback: 1.0}
+  ghost_herd: {damage: 10, range: 56, cooldown-seconds: 21, knockback: 1.5}
+  spikes: {damage: 9, range: 3.4, cooldown-seconds: 13, knockback: 0.6}
+  orbs: {damage: 9, range: 24, cooldown-seconds: 18, knockback: 1.2}
+  wall_wave: {damage: 12, range: 46, cooldown-seconds: 19, knockback: 1.6}
+  crown_rain: {damage: 8, range: 3.2, cooldown-seconds: 17, knockback: 0.5}
+  ember_trail: {damage: 6, range: 3, cooldown-seconds: 18, knockback: 0.2}
+  sky_kick: {damage: 12, range: 60, cooldown-seconds: 3.5, knockback: 1.4}
+  lasso: {damage: 9, range: 28, cooldown-seconds: 15, knockback: 1.0}
+  tremor: {damage: 9, range: 36, cooldown-seconds: 17, knockback: 0.6}
+  noose: {damage: 11, range: 36, cooldown-seconds: 18, knockback: 1.2}
+  echo: {damage: 10, range: 42, cooldown-seconds: 15, knockback: 1.4}
+  stalker: {damage: 11, range: 3, cooldown-seconds: 19, knockback: 1.0}
+  halves: {damage: 11, range: 40, cooldown-seconds: 16, knockback: 1.2}
+  spread: {damage: 11, range: 4, cooldown-seconds: 17, knockback: 1.0}
+  nova: {damage: 12, range: 48, cooldown-seconds: 21, knockback: 1.8}
+  statue: {damage: 11, range: 48, cooldown-seconds: 24, knockback: 0.6}
+  bomb: {damage: 13, range: 7, cooldown-seconds: 23, knockback: 1.4}
+  pendulum: {damage: 13, range: 32, cooldown-seconds: 24, knockback: 1.8}
+  look_away: {damage: 10, range: 56, cooldown-seconds: 22, knockback: 0.8}
+  havens: {damage: 13, range: 3.5, cooldown-seconds: 21, knockback: 1.0}
+  pylons: {damage: 16, range: 2.5, cooldown-seconds: 35, knockback: 0.8}
+  # range is how far the beams reach
+  laser_eyes: {damage: 9, range: 52, cooldown-seconds: 11, knockback: 0.8}
+  # fast shots aimed at single players (more targets in big groups)
+  gold_bolts: {damage: 6, range: 56, cooldown-seconds: 6.5, knockback: 0.5}
+  seekers: {damage: 8, range: 56, cooldown-seconds: 8.5, knockback: 0.8}
+  laser_burst: {damage: 7, range: 60, cooldown-seconds: 7.5, knockback: 0.6}
+  shoe_volley: {damage: 7, range: 56, cooldown-seconds: 7, knockback: 1.0}
+  snipe: {damage: 11, range: 64, cooldown-seconds: 8, knockback: 1.2}
+  crossfire: {damage: 7, range: 48, cooldown-seconds: 9.5, knockback: 0.6}
+  # elite clones: three attacks of their own each
+  blade_dash: {damage: 7, range: 18, cooldown-seconds: 10, knockback: 1.0}
+  wind_cross: {damage: 7, range: 20, cooldown-seconds: 9, knockback: 1.2}
+  rebound: {damage: 8, range: 18, cooldown-seconds: 11, knockback: 1.4}
+  boulder: {damage: 10, range: 4.5, cooldown-seconds: 7, knockback: 1.4}
+  quake_pillars: {damage: 8, range: 26, cooldown-seconds: 9, knockback: 1.0}
+  belly_flop: {damage: 10, range: 18, cooldown-seconds: 12, knockback: 1.3}
+  shield_dome: {damage: 9, range: 11, cooldown-seconds: 10, knockback: 1.8}
+  shield_wall: {damage: 7, range: 18, cooldown-seconds: 13, knockback: 1.3}
+  tether: {damage: 7, range: 8, cooldown-seconds: 20, knockback: 0.8}
+  decoys: {damage: 8, range: 16, cooldown-seconds: 12, knockback: 1.1}
+  swap_strike: {damage: 9, range: 4.5, cooldown-seconds: 7, knockback: 1.2}
+  hoof_traps: {damage: 8, range: 3, cooldown-seconds: 11, knockback: 0.8}
+  cyclone_trail: {damage: 7, range: 2, cooldown-seconds: 13, knockback: 0.9}
+  anvil_drop: {damage: 10, range: 2.5, cooldown-seconds: 12, knockback: 1.0}
+  phantom_barrage: {damage: 7, range: 9, cooldown-seconds: 12, knockback: 0.8}
+  # the elites together (one of these about every 20 seconds while at least two live)
+  team_charge: {damage: 9, range: 28, cooldown-seconds: 20, knockback: 1.4}
+  golden_cage: {damage: 10, range: 11, cooldown-seconds: 20, knockback: 1.0}
+  beam_square: {damage: 9, range: 11, cooldown-seconds: 20, knockback: 1.0}
+  sync_quake: {damage: 8, range: 20, cooldown-seconds: 20, knockback: 1.0}
+  herd_strike: {damage: 11, range: 7, cooldown-seconds: 20, knockback: 1.2}
+
+elites:
+  swift: {health: 140, scale: 1.15, speed: 0.42}
+  heavy: {health: 260, scale: 1.6, speed: 0.18}
+  guardian: {health: 200, scale: 1.4, speed: 0.2}
+  trickster: {health: 160, scale: 1.25, speed: 0.34}
+
+visuals:
+  # LOW, MEDIUM, HIGH, ULTRA. Changes cosmetics only, never damage timing.
+  quality: HIGH
+  sound-volume: 1.0
+  # titles, attack names, hints and chat lines during a fight (boss bar, warnings on the floor and
+  # sounds are always there)
+  combat-texts: false
+  # the large "Phase" title when he changes phase (works with combat-texts off)
+  phase-titles: true
+
+# Geyser/Bedrock players (see docs/BEDROCK.md). Untested with a real Bedrock client.
+# stand-in: only they are shown a large brown horse with golden armour in place of the block model
+# displays: they get the real model, which needs the GeyserDisplayEntity extension and its packs
+# auto: displays if Geyser runs on this server and the extension has its block meshes, else stand-in
+bedrock:
+  mode: auto
+  # Floodgate players are found automatically; list anyone else who plays on Bedrock
+  players: []
+
+reward:
+  # admin test fights drop a real armour too (they still never touch the counter or advancements)
+  test-drops: true
+  # TOP_DAMAGE, ALL_PARTICIPANTS, RANDOM, FINAL_BLOW
+  distribution: TOP_DAMAGE
+  experience: 0
+  # optional extras for every participant, e.g. ['DIAMOND:5']; by default only the armour
+  items: []
+  # console commands per participant, %player% is replaced
+  commands: []
+
+armor:
+  protection: true
+  effects: true
+  void-rescue: true
+  # boosts while a horse wears it: speed as a fraction (0.25 = +25 %), jump as added strength
+  speed-bonus: 0.25
+  jump-bonus: 0.25
+  safe-fall-bonus: 8
+  # natural-melting ice under the horse on water
+  frost-walker: true
+
+hud:
+  # the progression bar at the top; off, because every counted kill reports progress in chat.
+  # the /bobby menu toggles it for one player
+  boss-bar: false
+
+
+debug: false

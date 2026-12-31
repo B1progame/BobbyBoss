@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "minecraft_version": "26.3",
+  "pack_version": [1, 0, 3],
+  "mesh_count": 4512,
+  "blocks": {
+    "minecraft:oak_stairs": {
+      "variants": {
+        "facing=east,half=bottom,shape=straight": {"mesh": 812, "x": 0, "y": 0},
+        "facing=north,half=top,shape=straight": {"mesh": 813, "x": 90, "y": 180}
+      }
+    },
+    "minecraft:oak_fence": {
+      "multipart": {
+        "mesh": 4100,
+        "parts": [
+          {"when": null},
+          {"when": {"north": "true"}},
+          {"when": {"east": "true"}},
+          {"when": {"OR": [{"south": "true"}, {"west": "low|tall"}]}}
+        ]
+      }
+    },
+    "minecraft:stone": {"variants": {"": {"mesh": 5, "x": 0, "y": 0}}}
+  }
+}
