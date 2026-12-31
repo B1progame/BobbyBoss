@@ -365,7 +365,7 @@ admin:
   test:
     name: "<aqua>Test fight"
     lore1: "<gray>A practice Bobby next to you."
-    lore2: "<red>NO reward and NO progress."
+    lore2: "<yellow>Drops a real armour. NO progress, NO advancements."
   spawn:
     name: "<gold>Spawn the real boss"
     lore1: "<gray>Defeating him counts and drops the armour."

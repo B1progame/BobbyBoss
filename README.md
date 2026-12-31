@@ -14,23 +14,26 @@ Paper **26.3** and **Java 25**. No other version is supported or verified.
 ## Install
 1. Put `BobbyBoss-0.1.0-alpha.jar` in `plugins/`.
 2. Start the server. `config.yml` and `lang/` are created in `plugins/BobbyBoss/`.
-3. Optional: stand in an open, flat area and run `/bobby admin setarena`.
+3. Optional: stand in an open, flat area, open `/bobby admin` and click **Set arena here**.
 
 ## Try the whole fight now
 No horses needed. As an operator, in Survival, in a flat open outdoor area, not on Peaceful:
 
-1. `/bobby admin test` - birth ritual and fight. Does not touch progress, gives no permanent reward.
-2. `/bobby admin phase 1`-`8` - jump to a phase (4 calls the elite clones).
-3. `/bobby admin attack <name>` - force one attack (tab completion lists all of them; elite attacks need that elite, so go to phase 4 first).
-4. `/bobby admin despawn` to stop.
-5. `/bobby admin model` / `animation slam` - 30 second preview without a fight.
-6. `/bobby admin givearmor <you>` - test the horse armour.
+Type `/bobby admin` to open the admin menu, then:
 
-To test the real trigger: `/bobby admin setkills 9999`, then kill one wild horse.
+1. **Test fight** - birth ritual and fight. Does not touch progress or advancements, but his death drops a
+   real armour (`reward.test-drops: false` turns that off).
+2. **Phase 1-8** - jump to a phase (4 calls the elite clones).
+3. **Attacks** - start any attack (elite attacks need that elite, so go to phase 4 first).
+4. **Despawn** to stop.
+5. **Model / Animation preview**, **Give armour**.
+
+To test the real trigger: set the counter to 9,999 in the menu, then kill one wild horse.
+Full setup guide, including Bedrock: [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Why a kill may not count
 All players share one total. A kill counts when a player lands it on an **untamed horse of any colour**.
-Every colour counts; tamed (and therefore ridden) horses do not. The plugin tells the killer why a horse did not count, and `/bobby admin check` reports the horse you
+Every colour counts; tamed (and therefore ridden) horses do not. The plugin tells the killer why a horse did not count, and the admin menu (Check horse) reports the horse you
 are looking at. Colours, tamed horses and worlds are set under `progression` in `config.yml`.
 After a victory the counter starts again.
 
@@ -47,8 +50,7 @@ single players (several at once in big groups). The elites have 15 attacks betwe
 with him, and five more they perform **together** about every 20 seconds while at least two live:
 united charge, golden cage, turning beam square, united quake, herd and strike. Every attack shows a
 warning on the floor or a sight line. Attack names, hints and titles in chat are off
-(`visuals.combat-texts`). The phase title is separate and on by default (`visuals.phase-titles`), and a line
-beneath the boss bar says when he is vulnerable, protected by his elites or changing phase.
+(`visuals.combat-texts`). The phase title is separate and on by default (`visuals.phase-titles`).
 
 Every attack has its own particle shape, colour, sound and body motion. Fighting him to victory (dealing
 damage) and being the winner each give a vanilla advancement, in the player's language; test fights give none.
@@ -60,7 +62,7 @@ seconds. From phase 5, with four or more players, a clone comes back to help him
 `difficulty.overrides`. RAID, for `n` players:
 
 - Health `8000 + 11700 x (n - 1) + 850 x (min(n, 20) - 1)^2`: 8,000 solo, about 182,000 for 10 and
-  298,000 for 20. It only grows during a fight.
+  537,000 for 20. It only grows during a fight.
 - Estimated length, assuming about 21.6 damage per second per player (enchanted netherite, some
   Strength) 40 % of the time: about 16 minutes solo, 57 for 20. **Calculations, not measurements.**
 - Normal hits are not capped: Strength, Sharpness and criticals all count, and he can be hit at any
@@ -76,7 +78,7 @@ seconds. From phase 5, with four or more players, a clone comes back to help him
 ### He stays until he is beaten
 Only victory or Despawn in `/bobby admin` removes him. With nobody there he waits where he is, without
 healing. Health, phase and damage dealt are saved, so after a restart or crash he comes back where the
-fight stopped (near a player, or in the arena set with `setarena`). If `/kill` or a clean-up plugin
+fight stopped (near a player, or in the arena set in the admin menu). If `/kill` or a clean-up plugin
 removes his entities they are put back. `encounter.empty-arena-timeout-seconds` and
 `resume-grace-minutes` (both 0 = never) restore the old behaviour.
 
@@ -90,22 +92,16 @@ in the action bar. If another plugin cancels Bobby's hits (region protection, go
 message. Riding a horse does not protect: a rider is as grounded as the horse.
 
 ## Commands
-| Command | Effect |
-|---|---|
-| `/bobby` | Menu: legend, progress, leaderboard, settings |
-| `/bobby status`, `stats`, `top` | Progress, own contribution, leaderboard |
-| `/bobby hud` | Toggle the progress bar at the top (off by default) |
-| `/bobby language de\|en\|auto` | Choose language (default: client language, else English) |
-| `/bobby admin spawn` / `test` | Test fight near you (both are the same) |
-| `/bobby admin despawn` | Stop a fight. A real fight is queued again after `retry-seconds` |
-| `/bobby admin setkills <n>`, `addkills <n>`, `reset confirm` | Progress |
-| `/bobby admin setarena`, `reload`, `cleanup`, `debug` | Maintenance |
-| `/bobby admin attack <name>`, `phase <1-8>` | Testing a running fight |
-| `/bobby admin check` | Would the horse you look at count? |
-| `/bobby admin model [variant]`, `animation <name>` | Previews |
-| `/bobby admin givearmor <player>` | Legendary armour for testing |
+| Command | Who | Effect |
+|---|---|---|
+| `/bobby` | everyone | Menu: legend, progress, own statistics, leaderboard, settings |
+| `/bobby admin` | operators | Admin menu (all actions are buttons) |
+| `bobby admin reload`, `setkills <n>`, `reset confirm`, `despawn`, `givearmor <player>`, `debug` | console | The console has no inventory |
 
-Permissions: `bobby.use` (everyone), `bobby.admin` (operators).
+`bobby.admin` defaults to **false**: operators always have admin rights, anyone else only if a permission
+plugin explicitly grants that node. Command blocks and command minecarts are refused.
+
+Own counted kills give personal advancements (1, 100, 1,000, 2,500 and half of the goal).
 
 ## Configuration
 Every option is commented in `config.yml`. Invalid values are logged and replaced by defaults.
@@ -117,6 +113,10 @@ Each counted kill sends the killer a private chat line: total of 10,000, percent
 kills. It can be switched off in the `/bobby` menu.
 
 ## The reward
+**Every Bobby death drops it**, real and test fights alike: it floats above the spot where he fell and only
+the winner can take it (walk into it or right-click). With no recorded damage it goes to the killer, else to
+whoever called him, else the nearest player. Only real kills move the counter, cycle and advancements.
+
 Only the armour: no items or experience unless you add them under `reward`. It is golden horse
 armour, unbreakable, identified by a persistent data marker (renaming ordinary armour does nothing).
 While a horse wears it in its armour slot:
@@ -127,7 +127,7 @@ While a horse wears it in its armour slot:
   Walker only works on a mob's feet slot, so the plugin emulates it and turns leftover ice back into
   water.
 
-Item names and lore follow the player's **client** language. `/bobby language` changes messages and
+Item names and lore follow the player's **client** language. The language button in `/bobby` changes messages and
 menus only.
 
 ## Updating from an older version
@@ -152,7 +152,8 @@ colours. They are **not** Minecraft screenshots.
 - Never played by a person: look, feel, balance and whether attacks can be dodged are untested.
 - Turning while attacking or a pose such as rearing can still put part of the model into a wall for a
   moment.
-- Bedrock: Geyser 2.12.2 and the display extension start on the server, but no Bedrock client has joined.
+- Bedrock: the pack maths was checked against one user screenshot and a simulation; no Bedrock client was
+  available to verify pack 1.1.0.
 - The reward armour protects the horse wearing it; dropped as an item it can still be destroyed.
 - Entity load: the boss is 128 displays at HIGH and each elite 70, so phase 4 is about 420, above
   the 50-100 target for the boss. The arena radius is now 48 blocks. Meteor waves add about 150 short-lived displays. Use `visuals.quality: MEDIUM` or `LOW` if it lags.
@@ -169,7 +170,7 @@ colours. They are **not** Minecraft screenshots.
 - Kills are saved about a second after they happen; a hard crash can lose that last second.
 - Sealing him in with blocks moves him to the nearest free spot.
 - Rewards are at-most-once: a crash at the exact moment of hand-over loses the item rather than
-  duplicating it (`givearmor` restores it).
+  duplicating it (Give armour restores it).
 - Void rescue only works while the plugin is enabled and the horse's chunk is ticking.
 - Config changes do not alter a fight already running.
 

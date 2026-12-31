@@ -122,6 +122,8 @@ public final class Encounter implements Battlefield {
     private UUID targetId;
     private UUID finalBlow;
     private boolean settled;
+    /** Who started a test fight. */
+    UUID starter;
     private int stateTicks;
     private int age;
     private int recovery = 40;

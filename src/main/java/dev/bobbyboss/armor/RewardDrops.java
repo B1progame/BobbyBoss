@@ -64,6 +64,7 @@ public final class RewardDrops implements Listener {
     /** The death spot, moved to solid ground if he fell over a void, in lava or inside blocks. */
     static Location safeSpot(Location from) {
         World world = from.getWorld();
+        world.getChunkAt(from); // height checks never load chunks, and an unloaded one would send it to spawn
         for (int r = 0; r <= 16; r++) {
             for (int i = 0; i < Math.max(1, r * 6); i++) {
                 double a = Math.PI * 2 * i / Math.max(1, r * 6);
@@ -124,7 +125,7 @@ public final class RewardDrops implements Listener {
         ProgressState state = plugin.store().state();
         Drop drop = show.drop;
         if (show.age < BURST || !state.drops.contains(drop)) return;
-        if (!p.getUniqueId().equals(drop.winner)) {
+        if (!mine(drop, p)) {
             p.sendActionBar(plugin.lang().get(p, "drop.not-yours", state.names.getOrDefault(drop.winner, "?")));
             return;
         }
@@ -149,6 +150,10 @@ public final class RewardDrops implements Listener {
         vfx.sound(from, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 2f, 1.6f);
         show.remove();
         shows.remove(drop.item);
+    }
+
+    private static boolean mine(Drop drop, Player p) {
+        return drop.winner.equals(Rewards.ANYONE) || drop.winner.equals(p.getUniqueId());
     }
 
     private static Particle.DustOptions dust(Color colour, float size) {
@@ -217,11 +222,11 @@ public final class RewardDrops implements Listener {
             for (Player p : near) {
                 if (p.isDead() || p.getGameMode() == org.bukkit.GameMode.SPECTATOR) continue;
                 double flat = Math.hypot(p.getX() - base.getX(), p.getZ() - base.getZ());
-                if (flat < 1.2 && Math.abs(p.getY() - base.getY()) < 2.5 && p.getUniqueId().equals(drop.winner)) {
+                if (flat < 1.2 && Math.abs(p.getY() - base.getY()) < 2.5 && mine(drop, p)) {
                     claim(this, p);
                     return;
                 }
-                if (flat < 5 && t % 20 == 0 && p.getUniqueId().equals(drop.winner)) {
+                if (flat < 5 && t % 20 == 0 && mine(drop, p)) {
                     p.sendActionBar(plugin.lang().get(p, "drop.claim"));
                 }
             }

@@ -141,7 +141,7 @@ public final class BossManager {
 
     public enum Start { OK, BUSY, NO_SPACE, PEACEFUL }
 
-    /** Admin test fight: no progression, and no rewards unless configured. */
+    /** Admin test fight: no progression; its death still drops armour (reward.test-drops). */
     public Start startTest(Player p) {
         if (encounter != null) return Start.BUSY;
         if (p.getWorld().getDifficulty() == Difficulty.PEACEFUL) return Start.PEACEFUL;
@@ -149,13 +149,28 @@ public final class BossManager {
         Location spot = find(p);
         if (spot == null) return Start.NO_SPACE;
         encounter = new Encounter(plugin, spot, "test-" + UUID.randomUUID(), true);
+        encounter.starter = p.getUniqueId();
         return Start.OK;
     }
 
-    /** A real Bobby is dead: the victory is recorded and his armour appears where he fell. */
+    /** Any Bobby is dead: his armour appears where he fell. Only the real one also completes the cycle. */
     public void killed(Encounter dead, Map<UUID, Double> damage, UUID finalBlow) {
-        if (dead.test || !dead.id.equals(plugin.store().state().encounterId)) return; // or progress was reset
-        plugin.rewards().grant(dead.id, damage, finalBlow, dead.deathSpot()); // saves status and reward together
+        var log = plugin.getLogger();
+        if (dead.test) {
+            if (!plugin.settings().testDrops) {
+                log.info("Test Bobby died: no armour, because reward.test-drops is false.");
+                return;
+            }
+            plugin.rewards().dropOnly(dead.id, damage, finalBlow, dead.starter, dead.deathSpot());
+            return;
+        }
+        UUID caller = plugin.store().state().triggeredBy;
+        // saves status and reward together
+        if (!plugin.rewards().grant(dead.id, damage, finalBlow, caller, dead.deathSpot())) {
+            log.warning("This Bobby could not complete the cycle (already rewarded, or progress was reset while he "
+                    + "lived). The armour still drops.");
+            plugin.rewards().dropOnly(dead.id, damage, finalBlow, caller, dead.deathSpot());
+        }
         plugin.hud().refresh();
     }
 

@@ -18,12 +18,12 @@ API signatures were checked against the PaperMC/Paper git tag `26.3`.
 | AI | Own state machine; the proxy is moved by teleport with ground and collision checks. | Predictable telegraphs. |
 | Terrain wave | Temporary BlockDisplays copying the surface block, slightly inflated to hide z-fighting; real blocks untouched. Damage uses the same `ShockwaveMath` as the visuals. | Synchronised, non-destructive. |
 | Entity safety | Display entities are `setPersistent(false)` and tagged in the PDC; chunk load and enable sweep tagged leftovers. | No orphans. |
-| Text | Adventure `TranslationStore` on `GlobalTranslator` for items (Paper renders per client locale); own catalog for messages so `/bobby language` can override. | Bilingual without a resource pack. |
+| Text | Adventure `TranslationStore` on `GlobalTranslator` for items (Paper renders per client locale); own catalog for messages so the language choice in `/bobby` can override. | Bilingual without a resource pack. |
 | Armor | PDC marker on GOLDEN_HORSE_ARMOR; `EntityDamageEvent` cancelled when the horse's body slot holds it. No `setInvulnerable`. | Nothing to undo on removal. |
 | Persistence | YAML snapshot written atomically (temp file + move) off the main thread; synchronous on disable. Reward is recorded before it is handed out. | No duplicate rewards. |
 
 ## Known trade-offs
-- Item names follow the client language, not the `/bobby language` override.
+- Item names follow the client language, not the the language choice in `/bobby` override.
 - Armor cannot stop `/kill`-style administrative removal or plugins that delete entities.
 
 ## Raid layer

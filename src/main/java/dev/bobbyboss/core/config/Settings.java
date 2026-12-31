@@ -79,6 +79,7 @@ public final class Settings {
     public final double soundVolume;
     public final Map<AttackType, Attack> attacks = new EnumMap<>(AttackType.class);
     public final Map<Variant, Elite> elites = new EnumMap<>(Variant.class);
+    public final boolean testDrops;
     public final RewardPolicy rewardPolicy;
     public final int rewardExperience;
     public final List<RewardItem> rewardItems;
@@ -236,6 +237,7 @@ public final class Settings {
         elite(Variant.HEAVY, 260, 1.6, .18);
         elite(Variant.GUARDIAN, 200, 1.4, .2);
         elite(Variant.TRICKSTER, 160, 1.25, .34);
+        testDrops = bool("reward.test-drops", true);
         rewardPolicy = choice("reward.distribution", RewardPolicy.TOP_DAMAGE, RewardPolicy.class);
         rewardExperience = (int) num("reward.experience", 0, 0, 100_000);
         List<RewardItem> items = new ArrayList<>();

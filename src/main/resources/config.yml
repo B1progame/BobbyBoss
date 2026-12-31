@@ -193,6 +193,8 @@ bedrock:
   players: []
 
 reward:
+  # admin test fights drop a real armour too (they still never touch the counter or advancements)
+  test-drops: true
   # TOP_DAMAGE, ALL_PARTICIPANTS, RANDOM, FINAL_BLOW
   distribution: TOP_DAMAGE
   experience: 0

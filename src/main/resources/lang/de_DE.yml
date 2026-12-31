@@ -365,7 +365,7 @@ admin:
   test:
     name: "<aqua>Testkampf"
     lore1: "<gray>Ein Übungs-Bobby neben dir."
-    lore2: "<red>KEINE Belohnung und KEIN Fortschritt."
+    lore2: "<yellow>Lässt echte Rüstung fallen. KEIN Fortschritt, keine Erfolge."
   spawn:
     name: "<gold>Echten Boss rufen"
     lore1: "<gray>Ein Sieg zählt und lässt die Rüstung fallen."
