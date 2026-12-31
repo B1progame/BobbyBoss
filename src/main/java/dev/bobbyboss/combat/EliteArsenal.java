@@ -36,6 +36,9 @@ public final class EliteArsenal {
             case DECOYS -> new Decoys(f, s, t, d, k, r, v);
             case SWAP_STRIKE -> new SwapStrike(f, s, t, d, k, r, v);
             case HOOF_TRAPS -> new HoofTraps(f, s, d, k, r, v);
+            case CYCLONE_TRAIL -> new CycloneTrail(f, s, t, d, k, r, v);
+            case ANVIL_DROP -> new AnvilDrop(f, s, t, d, k, r, v);
+            case PHANTOM_BARRAGE -> new PhantomBarrage(f, s, t, d, k, r, v);
             default -> null;
         };
     }
@@ -579,6 +582,121 @@ public final class EliteArsenal {
                 for (Location spot : real) zone(spot, 0, range, 0, hits, Material.PURPLE_CONCRETE);
             }
             return tick >= 62;
+        }
+    }
+
+    /* one aimed, ranged attack more for three of them */
+
+    /** A little whirlwind that follows one player, slower than a sprint. */
+    private static final class CycloneTrail extends EliteMove {
+        private final Player target;
+        private Location at;
+
+        CycloneTrail(Battlefield f, Fighter s, Player t, double d, double k, double r, float v) {
+            super(AttackType.CYCLONE_TRAIL, f, s, d, k, r, v);
+            target = t;
+        }
+
+        protected boolean step() {
+            Vfx vfx = field.vfx();
+            if (tick == 0) {
+                cast(Clip.SPIN, Sound.ENTITY_BREEZE_INHALE);
+                at = floor(self.position().add(self.forwardX() * 2, 0, self.forwardZ() * 2));
+            }
+            if (tick > 16 && target.isOnline() && target.getWorld().equals(at.getWorld())) {
+                var way = target.getLocation().toVector().subtract(at.toVector()).setY(0);
+                if (way.length() > .3) at = floor(at.add(way.normalize().multiply(.24)));
+            }
+            vfx.spiral(at, range * .6, 3, tick, colour());
+            if (tick % 4 == 0) vfx.ring(at, range, Vfx.DANGER);
+            if (tick % 10 == 0) vfx.sound(at, Sound.ENTITY_BREEZE_IDLE_GROUND, 1.5f, 1.4f);
+            if (tick % 25 == 0) hits.clear();
+            if (tick > 24) {
+                for (Player p : field.targets()) {
+                    if (near(p, at, range)) strike(p, hits, at, 1);
+                }
+            }
+            return tick >= 120;
+        }
+    }
+
+    /** An anvil hangs over one player, stops, then falls. */
+    private static final class AnvilDrop extends EliteMove {
+        private final Player target;
+        private Location mark;
+
+        AnvilDrop(Battlefield f, Fighter s, Player t, double d, double k, double r, float v) {
+            super(AttackType.ANVIL_DROP, f, s, d, k, r, v);
+            target = t;
+        }
+
+        protected boolean step() {
+            Vfx vfx = field.vfx();
+            int cycle = tick % 36;
+            if (tick == 0) cast(Clip.REAR, Sound.BLOCK_ANVIL_PLACE);
+            if (tick >= 108) return tick >= 116;
+            if (cycle == 0 || cycle < 18) {
+                if (target.isOnline() && target.getWorld().equals(self.position().getWorld())) {
+                    mark = floor(target.getLocation());
+                }
+            }
+            if (mark == null) return true;
+            if (cycle % 3 == 0 && cycle < 30) {
+                vfx.ring(mark, range, cycle < 18 ? Vfx.ORANGE : Vfx.DANGER);
+                vfx.cloud(colour(), mark.clone().add(0, 7, 0), 8, .5);
+            }
+            if (cycle == 18) {
+                prop(mark, Material.ANVIL, 14, t -> Prop.box(0, Math.max(0, 9 - t * .75), 0, 2.4, 2.4, 2.4, 0, 0));
+            }
+            if (cycle == 30) {
+                vfx.sound(mark, Sound.BLOCK_ANVIL_LAND, 3f, .6f);
+                vfx.particle(Particle.EXPLOSION, mark.clone().add(0, .5, 0), 3, range * .3, 0);
+                hits.clear();
+                for (Player p : field.targets()) {
+                    if (near(p, mark, range)) strike(p, hits, mark, 1);
+                }
+            }
+            return false;
+        }
+    }
+
+    /** Glass images appear around a player and fire one after another. */
+    private static final class PhantomBarrage extends EliteMove {
+        private final Player target;
+        private Location from;
+        private Location aim;
+
+        PhantomBarrage(Battlefield f, Fighter s, Player t, double d, double k, double r, float v) {
+            super(AttackType.PHANTOM_BARRAGE, f, s, d, k, r, v);
+            target = t;
+        }
+
+        protected boolean step() {
+            Vfx vfx = field.vfx();
+            int cycle = tick % 18;
+            if (tick == 0) cast(Clip.SPIN, Sound.ENTITY_ILLUSIONER_PREPARE_MIRROR);
+            if (tick >= 90) return tick >= 100;
+            if (!target.isOnline() || !target.getWorld().equals(self.position().getWorld())) return true;
+            if (cycle == 0) {
+                double a = random(0, Math.PI * 2);
+                from = target.getLocation().add(Math.cos(a) * range, 1.6, Math.sin(a) * range);
+                prop(from, Material.PURPLE_STAINED_GLASS, 16, t -> Prop.box(0, -.8, 0, 1, 1.6, 1.4, t * .2, 0));
+            }
+            if (cycle < 10) aim = target.getLocation().add(0, 1, 0);
+            if (cycle < 14 && cycle % 2 == 0) {
+                var way = aim.toVector().subtract(from.toVector());
+                double length = way.length();
+                way.multiply(1 / Math.max(.1, length));
+                Location dot = from.clone();
+                for (double d = 1; d < length; d += 1) vfx.cloud(cycle < 10 ? colour() : Vfx.DANGER, dot.add(way), 1, 0);
+            }
+            if (cycle == 14) {
+                var way = aim.toVector().subtract(from.toVector()).normalize().multiply(2.2);
+                field.effect(new Volleys.Bolt(field, self, from, way, damage, knockback, new HitTracker(), null, 0,
+                        range * 2));
+                vfx.sound(from, Sound.ENTITY_BLAZE_SHOOT, 2f, 1.6f);
+            }
+            return false;
         }
     }
 }

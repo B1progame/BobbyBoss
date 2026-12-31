@@ -21,6 +21,7 @@ import dev.bobbyboss.combat.SlamAttack;
 import dev.bobbyboss.combat.Waves;
 import dev.bobbyboss.combat.EliteArsenal;
 import dev.bobbyboss.combat.EliteFx;
+import dev.bobbyboss.combat.TeamArsenal;
 import dev.bobbyboss.core.anim.Clip;
 import dev.bobbyboss.core.combat.AttackSelector;
 import dev.bobbyboss.core.combat.AttackType;
@@ -109,6 +110,10 @@ public final class Encounter implements Battlefield {
     private State state = State.INTRO;
     private HealthPool health;
     private Attack attack;
+    /** What all living elites are doing together right now. */
+    private Attack team;
+    private AttackType lastTeam;
+    private int teamEnded;
     private UUID targetId;
     private UUID finalBlow;
     private int stateTicks;
@@ -771,8 +776,9 @@ public final class Encounter implements Battlefield {
 
     /** Also used by the admin command. */
     public boolean begin(AttackType type, Player target, float speed) {
+        if (type.team()) return state == State.FIGHT && team == null && beginTeam(type, target);
         if (type.owner() != Variant.ORIGINAL) { // elites act independently of him
-            if (state != State.FIGHT) return false;
+            if (state != State.FIGHT || team != null) return false;
             for (Fighter f : elites) {
                 if (f.variant == type.owner() && target != null) return beginElite(f, type, target);
             }
@@ -898,8 +904,38 @@ public final class Encounter implements Battlefield {
         }
         for (Fighter f : elites) {
             if (f.hitboxLost()) f.spawnHitbox();
-            elite(f);
         }
+        if (team == null && state == State.FIGHT && elites.size() > 1 && teamDue() && eliteAttacks.isEmpty()) {
+            List<AttackType> choices = java.util.Arrays.stream(AttackType.values())
+                    .filter(t -> t.team() && t != lastTeam).toList();
+            beginTeam(choices.get(random.nextInt(choices.size())), null);
+        }
+        if (team != null) {
+            if (age % 5 == 0) elites.forEach(f -> EliteFx.aura(this, f, age));
+            if (team.tick()) {
+                team = null;
+                teamEnded = age;
+                elites.forEach(f -> {
+                    f.busy = 40;
+                    f.play(Clip.IDLE);
+                });
+            }
+            return;
+        }
+        for (Fighter f : elites) elite(f);
+    }
+
+    private boolean teamDue() {
+        return age - teamEnded >= 400 * difficulty.cooldownFactor();
+    }
+
+    private boolean beginTeam(AttackType type, Player target) {
+        if (elites.isEmpty() || targets().isEmpty()) return false;
+        var cfg = settings.attacks.get(type);
+        team = TeamArsenal.create(type, this, elites, target, cfg.damage(), cfg.knockback(), cfg.range());
+        lastTeam = type;
+        eliteAttacks.clear();
+        return true;
     }
 
     private void elite(Fighter f) {
@@ -924,7 +960,8 @@ public final class Encounter implements Battlefield {
         double distance = flatDistance(at, p.getLocation());
         f.face(p.getLocation(), 10);
         // few elites wind up at once, and never two in the same moment, so warnings stay readable
-        if (eliteAttacks.size() < Scaling.eliteTokens(players()) && age - lastEliteStart >= 30) {
+        if (eliteAttacks.size() < Scaling.eliteTokens(players()) && age - lastEliteStart >= 30
+                && !(elites.size() > 1 && teamDue())) {
             AttackType type = selector(f.variant).choose(age, distance, AttackType.of(f.variant), false, false, false);
             Player victim = targets.get(random.nextInt(targets.size()));
             if (type != null && beginElite(f, type, flatDistance(at, victim.getLocation()) <= type.maxRange
@@ -989,10 +1026,16 @@ public final class Encounter implements Battlefield {
         boolean peaceful = centre.getWorld().getDifficulty() == org.bukkit.Difficulty.PEACEFUL;
         for (Player p : audience()) {
             if (!p.isDead() && (peaceful || p.getGameMode() == org.bukkit.GameMode.CREATIVE
-                    || p.getGameMode() == org.bukkit.GameMode.SPECTATOR || p.isInvulnerable())) {
+                    || p.getGameMode() == org.bukkit.GameMode.SPECTATOR || p.isInvulnerable() || immune(p))) {
                 p.sendActionBar(plugin.lang().get(p, "fight.harmless"));
             }
         }
+    }
+
+    /** Resistance V cancels every hit completely. */
+    private static boolean immune(Player p) {
+        var resistance = p.getPotionEffect(org.bukkit.potion.PotionEffectType.RESISTANCE);
+        return resistance != null && resistance.getAmplifier() >= 4;
     }
 
     private void empty() {
@@ -1109,6 +1152,8 @@ public final class Encounter implements Battlefield {
         }
         if (state == State.DYING || state == State.DONE) return;
         attack = null;
+        team = null;
+        teamEnded = age;
         eliteAttacks.clear();
         elites.forEach(Fighter::remove);
         elites.clear();

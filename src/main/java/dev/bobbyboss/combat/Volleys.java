@@ -140,7 +140,7 @@ final class Volleys {
     }
 
     /** One projectile: particles only, so there is nothing that could be left behind. */
-    private static final class Bolt implements Effect {
+    static final class Bolt implements Effect {
         private final Battlefield field;
         private final Fighter source;
         private final Location at;

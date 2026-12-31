@@ -155,6 +155,15 @@ attacks:
   decoys: {damage: 8, range: 16, cooldown-seconds: 12, knockback: 1.1}
   swap_strike: {damage: 9, range: 4.5, cooldown-seconds: 7, knockback: 1.2}
   hoof_traps: {damage: 8, range: 3, cooldown-seconds: 11, knockback: 0.8}
+  cyclone_trail: {damage: 7, range: 2, cooldown-seconds: 13, knockback: 0.9}
+  anvil_drop: {damage: 10, range: 2.5, cooldown-seconds: 12, knockback: 1.0}
+  phantom_barrage: {damage: 7, range: 9, cooldown-seconds: 12, knockback: 0.8}
+  # the elites together (one of these about every 20 seconds while at least two live)
+  team_charge: {damage: 9, range: 28, cooldown-seconds: 20, knockback: 1.4}
+  golden_cage: {damage: 10, range: 11, cooldown-seconds: 20, knockback: 1.0}
+  beam_square: {damage: 9, range: 11, cooldown-seconds: 20, knockback: 1.0}
+  sync_quake: {damage: 8, range: 20, cooldown-seconds: 20, knockback: 1.0}
+  herd_strike: {damage: 11, range: 7, cooldown-seconds: 20, knockback: 1.2}
 
 elites:
   swift: {health: 140, scale: 1.15, speed: 0.42}

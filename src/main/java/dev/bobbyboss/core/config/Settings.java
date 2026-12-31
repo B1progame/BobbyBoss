@@ -207,6 +207,14 @@ public final class Settings {
         attack(AttackType.DECOYS, 8, 16, 1.1);
         attack(AttackType.SWAP_STRIKE, 9, 4.5, 1.2);
         attack(AttackType.HOOF_TRAPS, 8, 3, .8);
+        attack(AttackType.CYCLONE_TRAIL, 7, 2, 0.9);
+        attack(AttackType.ANVIL_DROP, 10, 2.5, 1.0);
+        attack(AttackType.PHANTOM_BARRAGE, 7, 9, 0.8);
+        attack(AttackType.TEAM_CHARGE, 9, 28, 1.4);
+        attack(AttackType.GOLDEN_CAGE, 10, 11, 1.0);
+        attack(AttackType.BEAM_SQUARE, 9, 11, 1.0);
+        attack(AttackType.SYNC_QUAKE, 8, 20, 1.0);
+        attack(AttackType.HERD_STRIKE, 11, 7, 1.2);
         elite(Variant.SWIFT, 140, 1.15, .42);
         elite(Variant.HEAVY, 260, 1.6, .18);
         elite(Variant.GUARDIAN, 200, 1.4, .2);
@@ -266,7 +274,7 @@ public final class Settings {
                 PhasePlan.defaults(phase).stream().map(AttackType::key).toList())) {
             try {
                 AttackType type = AttackType.valueOf(name.trim().toUpperCase(Locale.ROOT));
-                if (type != AttackType.SUMMON && type.owner() == Variant.ORIGINAL) out.add(type);
+                if (type != AttackType.SUMMON && !type.team() && type.owner() == Variant.ORIGINAL) out.add(type);
             } catch (IllegalArgumentException e) {
                 warn.accept("phases.attacks." + phase + ": unknown attack " + name);
             }

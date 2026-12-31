@@ -74,7 +74,17 @@ public enum AttackType {
     TETHER(2, 400, 0, 64, 4),
     DECOYS(3, 240, 0, 64, 4),
     SWAP_STRIKE(3, 140, 0, 64, 4),
-    HOOF_TRAPS(3, 220, 0, 64, 4);
+    HOOF_TRAPS(3, 220, 0, 64, 4),
+    CYCLONE_TRAIL(3, 260, 0, 40, 4),
+    ANVIL_DROP(3, 240, 0, 64, 4),
+    PHANTOM_BARRAGE(3, 240, 0, 64, 4),
+
+    /* what the elites do together */
+    TEAM_CHARGE(1, 400, 0, 64, 4),
+    GOLDEN_CAGE(1, 400, 0, 64, 4),
+    BEAM_SQUARE(1, 400, 0, 64, 4),
+    SYNC_QUAKE(1, 400, 0, 64, 4),
+    HERD_STRIKE(1, 400, 0, 64, 4);
 
     public final int weight;
     public final int cooldown;
@@ -93,18 +103,23 @@ public enum AttackType {
     /** The elite that owns this attack, or ORIGINAL for Bobby's own. */
     public Variant owner() {
         return switch (this) {
-            case BLADE_DASH, WIND_CROSS, REBOUND -> Variant.SWIFT;
-            case BOULDER, QUAKE_PILLARS, BELLY_FLOP -> Variant.HEAVY;
+            case BLADE_DASH, WIND_CROSS, REBOUND, CYCLONE_TRAIL -> Variant.SWIFT;
+            case BOULDER, QUAKE_PILLARS, BELLY_FLOP, ANVIL_DROP -> Variant.HEAVY;
             case SHIELD_DOME, SHIELD_WALL, TETHER -> Variant.GUARDIAN;
-            case DECOYS, SWAP_STRIKE, HOOF_TRAPS -> Variant.TRICKSTER;
+            case DECOYS, SWAP_STRIKE, HOOF_TRAPS, PHANTOM_BARRAGE -> Variant.TRICKSTER;
             default -> Variant.ORIGINAL;
         };
+    }
+
+    /** Performed by all living elites at once; belongs to no single fighter. */
+    public boolean team() {
+        return ordinal() >= TEAM_CHARGE.ordinal();
     }
 
     public static java.util.Set<AttackType> of(Variant variant) {
         var out = java.util.EnumSet.noneOf(AttackType.class);
         for (AttackType t : values()) {
-            if (t.owner() == variant) out.add(t);
+            if (t.owner() == variant && !t.team()) out.add(t);
         }
         return out;
     }
