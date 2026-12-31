@@ -54,21 +54,10 @@ client had to lose health.** A control run without an attack lost none.
 Not covered by this: the client does not see, hear or dodge.
 
 ## Bedrock / Geyser
-Geyser and the display extension were **not run**: `download.geysermc.org` and
-`repo.opencollab.dev` are blocked here. The extension's source was read; see `BEDROCK.md`.
-
-## Elites, status line, signatures, advancements
-| Check | Result |
-|---|---|
-| Phase 4 reached by damage, client on foot, about 4 min, no forced attacks | each of the four elites started 37-43 attacks (all own specials plus the bite); 23 team attacks |
-| Same, client riding a horse, about 3 min | each elite 21-26 attacks; 13 team attacks; the rider was killed once |
-| Status line beneath the boss bar (read server-side) | vulnerable, phase change, clones arriving, protected (85%) shown in those states |
-| Real counter fight won | the client got both advancements (chat line from the vanilla announcement) |
-| Every attack has its own signature, joints stay seated | unit tests; `docs/preview/bobby-signatures.png` shows each strike pose |
-
-Cause of "the clones don't attack": one shared attack token for up to seven players and a fixed list order, so
-the trickster never got a turn and the others mostly walked or stood. How the new signatures look in the
-game is unverified; the motions are deliberately small in some cases.
+Paper 26.3 build 278 with Geyser 2.12.2 b1352 and Floodgate 2.2.5 b143: both start; the self-built extension
+loads and reads the generated meshes. Geyser 2.13.0 b1360 refuses a 26.3 server without ViaVersion. Login
+checks were switched off for the test because Mojang's services are unreachable here. No Bedrock client joined.
+See `BEDROCK.md`.
 
 ## Not verified
 - Anything seen or heard by a person: model, ritual, VFX, sounds, menus, Bedrock.
