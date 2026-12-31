@@ -34,7 +34,9 @@ public final class Rewards implements Listener {
             if (p != null) extras(p);
         }
         for (UUID id : winners) {
-            String name = state.names.getOrDefault(id, "?");
+            // a fighter who never killed a counting horse is only known if online
+            Player winner = Bukkit.getPlayer(id);
+            String name = winner != null ? winner.getName() : state.names.getOrDefault(id, "?");
             for (Player online : Bukkit.getOnlinePlayers()) plugin.lang().send(online, "chat.winner", name);
         }
         deliverAll();

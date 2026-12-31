@@ -20,7 +20,7 @@ No horses needed. As an operator, in Survival, in a flat open outdoor area, not 
 
 1. `/bobby admin test` - birth ritual and fight. Does not touch progress, gives no permanent reward.
 2. `/bobby admin phase 1`-`8` - jump to a phase (4 calls the elite clones).
-3. `/bobby admin attack <name>` - force one attack (tab completion lists all 33).
+3. `/bobby admin attack <name>` - force one attack (tab completion lists all of them; elite attacks need that elite, so go to phase 4 first).
 4. `/bobby admin despawn` to stop.
 5. `/bobby admin model` / `animation slam` - 30 second preview without a fight.
 6. `/bobby admin givearmor <you>` - test the horse armour.
@@ -35,27 +35,43 @@ are looking at. Colours, tamed horses and worlds are set under `progression` in 
 After a victory the counter starts again.
 
 ## The raid
-RAID (default) is meant for about 20 players with fully enchanted netherite; one player needs a
-long, careful fight.
+RAID (default) is meant to take about an hour for 20 players with fully enchanted netherite, and
+15-20 minutes for one careful player.
 
 Eight phases, each with its own attacks, name, armour colour and transition: The Awakening, Golden
 Fury, The Labyrinth, The Clones (elite clones, he resists damage while they live), Meteor Storm,
-The Wild Hunt, Sky and Earth, The True Bobby. 33 attacks in total; each shows a warning and, for
-the new ones, a short hint on how to survive it.
+The Wild Hunt, Sky and Earth, The True Bobby. Bobby has 47 attacks of his own; each shows a warning
+and most a short hint on how to survive it. Each elite has three attacks nobody else uses and its own
+colours and effects: Swift (wind), Heavy (stone), Guardian (golden shields, a tether beam you break
+by hitting it) and Trickster (illusions).
+
+Halfway through every phase except the fourth he goes on a rampage and is then winded for a few
+seconds. From phase 5, with four or more players, a clone comes back to help him.
 
 `difficulty.preset` is `NORMAL`, `RAID` or `NIGHTMARE`; single values can be replaced under
 `difficulty.overrides`. RAID, for `n` players:
 
-- Health `4000 + 3600 x (n - 1)`: 4,000 solo, 72,400 for 20. It only grows during a fight.
-- One hit counts for at most 30, one player for at most 12 per second. Estimated length at 40 %
-  uptime: about 15 minutes for 20 players and 17 minutes solo (10 minutes played very well), plus
-  elites and transitions. These are calculations, not measurements with real players.
-- He regrows: 0.02 % of max health per second in combat, 0.4 % after 6 s without a hit, plus 2 %
-  per player killed (15 % at most). Never back into an earlier phase.
-- Boss hits are multiplied by 6 and never remove more than 17 of 20 health.
+- Health `4500 + 6500 x (n - 1) + 470 x (min(n, 20) - 1)^2`: 4,500 solo, about 101,000 for 10 and
+  298,000 for 20. It only grows during a fight.
+- Estimated length, assuming each player lands the capped 12 damage per second 40 % of the time:
+  about 18 minutes solo (roughly 12 played very well), 35 for 10 players, 60 for 20. **These are
+  calculations, not measurements with real players.**
+- One hit counts for at most 30. Boss hits are multiplied by 6 and in tests never removed more than
+  17 of 20 health.
+- He regrows 0.003 % of max health per second in combat and 0.1 % after 6 s without a hit, plus
+  0.3 % per player killed (5 % at most). Never back into an earlier phase.
 - Against cheese: mace smashes count 15 %, arrows from beyond 18 blocks 35 %, nothing from outside
   the arena counts, players in the air or on pillars are shot down, standing inside him hurts.
-- Soft enrage after 25 minutes.
+- Soft enrage after 75 minutes.
+
+### A fight that long is saved
+Health, phase, elite progress and everyone's damage are saved every few seconds.
+
+- **Restart, crash, `/bobby admin despawn` or a wipe** (nobody in the arena for 5 minutes): he comes
+  back where the fight stopped, sized for the players present but at least half the previous raid.
+- **Abandoned:** after 30 minutes of server run time with nobody hitting him
+  (`encounter.resume-grace-minutes`; time the server is off does not count) the next fight starts fresh.
+- Victory and `/bobby admin reset confirm` clear it. Test fights are never saved.
 
 ## Commands
 | Command | Effect |
