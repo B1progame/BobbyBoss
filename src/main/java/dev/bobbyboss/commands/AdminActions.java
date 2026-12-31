@@ -126,6 +126,45 @@ public final class AdminActions {
         send(p, "cmd.preview", clip.name());
     }
 
+    /**
+     * Labelled test shapes for checking the Bedrock pack: three bars tipped 35 degrees about one axis
+     * each, with a white knob on the end that was "up". A Java and a Bedrock screenshot should agree.
+     */
+    public void calibrate(Player p) {
+        var forward = p.getLocation().getDirection().setY(0).normalize();
+        var base = p.getLocation().add(forward.clone().multiply(6));
+        base.setYaw(0);
+        base.setPitch(0);
+        var made = new ArrayList<org.bukkit.entity.Entity>();
+        String[] names = {"X +35", "Y +35 (and X 90)", "Z +35"};
+        for (int i = 0; i < 3; i++) {
+            var at = base.clone().add((i - 1) * 3, 1.5, 0);
+            var turn = new org.joml.Quaternionf();
+            if (i == 0) turn.rotationX((float) Math.toRadians(35));
+            if (i == 1) turn.rotationY((float) Math.toRadians(35)).rotateX((float) Math.toRadians(90));
+            if (i == 2) turn.rotationZ((float) Math.toRadians(35));
+            for (int part = 0; part < 2; part++) {
+                var size = part == 0 ? new org.joml.Vector3f(.3f, 1.6f, .3f) : new org.joml.Vector3f(.5f, .3f, .5f);
+                var centre = new org.joml.Vector3f(0, part == 0 ? 0 : .95f, 0);
+                var offset = turn.transform(centre.sub(size.x / 2, size.y / 2, size.z / 2));
+                var material = part == 0 ? org.bukkit.Material.GOLD_BLOCK : org.bukkit.Material.WHITE_CONCRETE;
+                made.add(at.getWorld().spawn(at, org.bukkit.entity.BlockDisplay.class, d -> {
+                    plugin.tags().mark(d);
+                    d.setBlock(material.createBlockData());
+                    d.setTransformation(new org.bukkit.util.Transformation(offset, turn, size, new org.joml.Quaternionf()));
+                }));
+            }
+            String name = names[i];
+            made.add(at.getWorld().spawn(at.clone().add(0, 1.8, 0), org.bukkit.entity.TextDisplay.class, d -> {
+                plugin.tags().mark(d);
+                d.text(net.kyori.adventure.text.Component.text(name));
+                d.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
+            }));
+        }
+        Bukkit.getScheduler().runTaskLater(plugin, () -> made.forEach(org.bukkit.entity.Entity::remove), 20 * 120);
+        send(p, "cmd.calibration");
+    }
+
     /** Would the horse the admin is looking at count? */
     public void check(Player p) {
         if (!(p.getTargetEntity(10) instanceof org.bukkit.entity.Horse horse)) {

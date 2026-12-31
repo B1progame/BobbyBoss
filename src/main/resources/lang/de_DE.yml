@@ -144,6 +144,8 @@ hud:
   intro: "Er erwacht ..."
   dying: "Besiegt"
 fight:
+  hit: "<red>-{0} <gray>| <gold>{1} / {2}"
+  hit-clone: "<red>-{0} <gray>| <light_purple>Klon {1}"
   phase-title: "<gold><bold>Phase"
   hint:
     beam: "<yellow>Weich zur Seite aus, sobald er zielt!"
@@ -267,6 +269,7 @@ gui:
   "on": "<green>an"
   "off": "<red>aus"
 cmd:
+  calibration: "<green>Testformen stehen zwei Minuten. Mach vom selben Punkt je ein Bild mit Java und Bedrock."
   usage: "<gray>/bobby"
   console-usage: "<gray>bobby admin <reload|setkills n|reset confirm|despawn|givearmor Spieler|debug> (alles andere ist im Menü im Spiel)"
   real-spawned: "<green>Der echte Bobby wurde gerufen. Ein Sieg zählt und lässt die Rüstung fallen."
@@ -300,11 +303,6 @@ cmd:
   no-player: "<red>Spieler nicht gefunden."
   armor-given: "<green>Rüstung an {0} übergeben."
   inventory-full: "<red>Das Inventar ist voll."
-status:
-  vulnerable: "<green><bold>Verwundbar - greift jetzt an!"
-  phase: "<red>Unverwundbar - Phasenwechsel"
-  summon: "<light_purple>Seine Elite-Klone erscheinen"
-  elites: "<light_purple>Von seinen Eliten geschützt ({0}%) - besiegt die Klone"
 advancement:
   fought:
     title: "Gegen das Original"
@@ -336,6 +334,9 @@ drop:
   not-yours: "<red>Diese Rüstung gehört {0}"
   full: "<red>Mach erst Platz im Inventar - sie wartet auf dich"
 admin:
+  calibrate:
+    name: "<gold>Bedrock-Testformen"
+    lore1: "<gray>Drei beschriftete, gekippte Balken für 2 Minuten"
   title-main: "Bobby Admin"
   title-kills: "Klonzähler"
   title-reset: "Wirklich zurücksetzen?"

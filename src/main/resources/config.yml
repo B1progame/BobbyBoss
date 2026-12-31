@@ -2,7 +2,7 @@
 # /bobby admin (Reload config) applies changes. A running fight keeps the settings it started with.
 
 # Leave this alone: it lets updates replace outdated balance values (old file is kept as .v1.bak)
-config-version: 5
+config-version: 6
 
 # One shared total: every player's kills go into the same counter.
 # A kill counts when a player lands it on a horse of a listed colour that is not tamed.
@@ -79,8 +79,8 @@ boss:
 phases:
   # health fraction at which phases 2 to 8 begin. Phase 4 calls the elite clones.
   thresholds: [0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125]
-  damage-reduction-while-elites-live: 0.6
-  guardian-extra-reduction: 0.25
+  damage-reduction-while-elites-live: 0.4
+  guardian-extra-reduction: 0.15
   # optional: replace the attack set of a phase, e.g.
   # attacks:
   #   1: [hoof_slam, stampede, bite]

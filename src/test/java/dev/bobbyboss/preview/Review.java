@@ -21,7 +21,7 @@ import org.joml.Vector3f;
  * A software renderer with flat colours, not Minecraft. Args: recordings folder, output folder.
  */
 public final class Review {
-    private static final int SIZE = 320;
+    static final int SIZE = 320;
     private static final Map<String, Integer> BLOCKS = Map.ofEntries(Map.entry("BROWN_WOOL", 0x724829),
             Map.entry("BROWN_TERRACOTTA", 0x4D3324), Map.entry("DARK_OAK_PLANKS", 0x432B14), Map.entry("BROWN_CONCRETE", 0x603C20),
             Map.entry("BLACK_TERRACOTTA", 0x251710), Map.entry("BLACK_WOOL", 0x15161A), Map.entry("BLACK_CONCRETE", 0x080A0F),
@@ -189,7 +189,7 @@ public final class Review {
     private static final int[][] FACES = {
             {0, 1, 3, 2}, {4, 6, 7, 5}, {0, 4, 5, 1}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 5, 7, 3}};
 
-    private static void box(BufferedImage img, float[] depth, Matrix4f view, Matrix4f model, int colour, float scale) {
+    static void box(BufferedImage img, float[] depth, Matrix4f view, Matrix4f model, int colour, float scale) {
         Vector3f[] c = new Vector3f[8];
         for (int i = 0; i < 8; i++) {
             Vector3f v = view.transformPosition(model.transformPosition(new Vector3f(i >> 2 & 1, i >> 1 & 1, i & 1)));

@@ -1,5 +1,6 @@
 package dev.bobbyboss.boss;
 
+import dev.bobbyboss.bedrock.Bedrock;
 import dev.bobbyboss.arena.Ground;
 import dev.bobbyboss.core.anim.AnimationController;
 import dev.bobbyboss.core.anim.Clip;
@@ -284,7 +285,8 @@ public final class Fighter {
             standIn.teleport(at);
             standIn.setFireTicks(0);
         }
-        if (age % 2 == 0) rig.render(position, yaw, pose, reveal);
+        // Geyser translates every display update: half as many are sent while a Bedrock player watches
+        if (age % (Bedrock.watching() ? 4 : 2) == 0) rig.render(position, yaw, pose, reveal);
     }
 
     public boolean hitboxLost() {

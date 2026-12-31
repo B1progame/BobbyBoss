@@ -18,6 +18,7 @@ public final class HealthPool {
     private int elitesAlive;
     private boolean guardianAlive;
     private boolean invulnerable;
+    private boolean held;
 
     public HealthPool(double max, double[] starts, int elitePhase, double eliteReduction, double guardianReduction) {
         this.max = max;
@@ -36,10 +37,15 @@ public final class HealthPool {
         return p <= 1 ? max : max * starts[p - 2];
     }
 
+    public void hold(boolean value) {
+        held = value;
+    }
+
     /** Returns the damage actually dealt. */
     public double damage(double amount) {
         if (invulnerable || amount <= 0 || Double.isNaN(amount) || health <= 0) return 0;
-        double floor = phase < phases() ? start(phase + 1) : 0;
+        // held: the next threshold cannot be crossed yet
+        double floor = phase < phases() ? start(phase + 1) + (held ? 1 : 0) : 0;
         if (phase == elitePhase) amount *= 1 - reduction();
         double dealt = Math.min(amount, Math.max(0, health - floor));
         health -= dealt;

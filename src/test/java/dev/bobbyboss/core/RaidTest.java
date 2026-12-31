@@ -24,18 +24,21 @@ import org.junit.jupiter.api.Test;
 class RaidTest {
     private static final Difficulty RAID = Difficulty.Preset.RAID.values;
 
-    /** Seconds to empty the pool when each player lands the damage cap for the given share of the time. */
+    /** What an enchanted netherite fighter lands per second while attacking: sword, crits, some Strength. */
+    private static final double DPS = 21.6;
+
+    /** Seconds to empty the pool when each player attacks for the given share of the time. */
     private static double seconds(Difficulty d, int players, double uptime) {
         double health = Scaling.health(d, players);
-        double net = players * d.maxDps() * uptime - health * d.regenCombat();
+        double net = players * DPS * uptime - health * d.regenCombat();
         assertTrue(net > 0, players + " players cannot out-damage his regrowth");
-        double elites = Scaling.eliteHealth(d, 760, players) / (players * d.maxDps() * uptime);
+        double elites = Scaling.eliteHealth(d, 760, players) / (players * DPS * uptime);
         return health / net + elites;
     }
 
     @Test
     void twentyPlayersNeedAboutAnHour() {
-        assertEquals(297_670, Scaling.health(RAID, 20), 1e-9);
+        assertEquals(537_150, Scaling.health(RAID, 20), 1e-9);
         double minutes = seconds(RAID, 20, .4) / 60;
         assertTrue(minutes > 55 && minutes < 65, "minutes " + minutes);
         assertTrue(minutes < RAID.enrageSeconds() / 60.0, "the soft enrage must not arrive first");
@@ -91,6 +94,31 @@ class RaidTest {
         Settings s = new Settings(raw::get, w -> fail(w));
         assertEquals(99, s.difficulty.health());
         assertEquals(Difficulty.Preset.NIGHTMARE.values.healCap(), s.difficulty.healCap());
+    }
+
+    @Test
+    void strengthAndSharpnessAreNeverTrimmedByThePresets() {
+        for (Difficulty.Preset preset : Difficulty.Preset.values()) {
+            Difficulty d = preset.values;
+            DamageLimiter limiter = new DamageLimiter(d.maxHit(), d.maxDps());
+            UUID fighter = UUID.randomUUID();
+            // netherite sword, Sharpness V, Strength II, critical: 30 every 12 ticks, for a minute
+            for (int t = 0; t < 1200; t += 12) assertEquals(30, limiter.allow(fighter, 30, t), preset.name());
+        }
+    }
+
+    @Test
+    void phasesCannotBeSkippedWhileATransitionPlays() {
+        HealthPool h = pool();
+        assertEquals(100, h.damage(150), 1e-9);
+        assertEquals(2, h.phase());
+        h.hold(true);
+        h.damage(10_000);
+        assertEquals(2, h.phase());
+        assertEquals(601, h.health(), 1e-9);
+        h.hold(false);
+        h.damage(10_000);
+        assertEquals(3, h.phase());
     }
 
     @Test

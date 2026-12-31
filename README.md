@@ -59,21 +59,22 @@ seconds. From phase 5, with four or more players, a clone comes back to help him
 `difficulty.preset` is `NORMAL`, `RAID` or `NIGHTMARE`; single values can be replaced under
 `difficulty.overrides`. RAID, for `n` players:
 
-- Health `4500 + 6500 x (n - 1) + 470 x (min(n, 20) - 1)^2`: 4,500 solo, about 101,000 for 10 and
+- Health `8000 + 11700 x (n - 1) + 850 x (min(n, 20) - 1)^2`: 8,000 solo, about 182,000 for 10 and
   298,000 for 20. It only grows during a fight.
-- Estimated length, assuming each player lands the capped 12 damage per second 40 % of the time:
-  about 18 minutes solo (roughly 12 played very well), 35 for 10 players, 60 for 20. **These are
-  calculations, not measurements with real players.**
-- One hit counts for at most 30. Boss hits are multiplied by 6 and in tests never removed more than
-  17 of 20 health.
+- Estimated length, assuming about 21.6 damage per second per player (enchanted netherite, some
+  Strength) 40 % of the time: about 16 minutes solo, 57 for 20. **Calculations, not measurements.**
+- Normal hits are not capped: Strength, Sharpness and criticals all count, and he can be hit at any
+  time after the introduction. Each hit shows its damage above the hotbar. Only a mace smash is
+  limited (35 % counts, at most 40). Boss hits are multiplied by 6 and never remove more than 17 of
+  20 health.
 - He regrows 0.003 % of max health per second in combat and 0.1 % after 6 s without a hit, plus
   0.3 % per player killed (5 % at most). Never back into an earlier phase.
-- Against cheese: mace smashes count 15 %, arrows from beyond 18 blocks 35 %, nothing from outside
+- Against cheese: the mace limit above, arrows from beyond 18 blocks 35 %, nothing from outside
   the arena counts, players in the air or on pillars are shot down, standing inside him hurts.
 - Soft enrage after 75 minutes.
 
 ### He stays until he is beaten
-Only victory or `/bobby admin despawn` removes him. With nobody there he waits where he is, without
+Only victory or Despawn in `/bobby admin` removes him. With nobody there he waits where he is, without
 healing. Health, phase and damage dealt are saved, so after a restart or crash he comes back where the
 fight stopped (near a player, or in the arena set with `setarena`). If `/kill` or a clean-up plugin
 removes his entities they are put back. `encounter.empty-arena-timeout-seconds` and

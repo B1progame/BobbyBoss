@@ -15,7 +15,18 @@ import org.bukkit.entity.Player;
 public final class Bedrock {
     private static List<Player> viewers = List.of();
 
+    /** Looked up once: a failing class lookup is far too slow to repeat every tick. */
+    private static final Class<?> FLOODGATE = floodgate();
+
     private Bedrock() {
+    }
+
+    private static Class<?> floodgate() {
+        try {
+            return Class.forName("org.geysermc.floodgate.api.FloodgateApi");
+        } catch (ClassNotFoundException | LinkageError e) {
+            return null;
+        }
     }
 
     /**
@@ -26,10 +37,11 @@ public final class Bedrock {
         for (String name : names) {
             if (name.equalsIgnoreCase(p.getName())) return true;
         }
+        if (FLOODGATE == null) return p.getUniqueId().getMostSignificantBits() == 0;
         try {
-            Class<?> api = Class.forName("org.geysermc.floodgate.api.FloodgateApi");
-            Object instance = api.getMethod("getInstance").invoke(null);
-            return (Boolean) api.getMethod("isFloodgatePlayer", java.util.UUID.class).invoke(instance, p.getUniqueId());
+            Object instance = FLOODGATE.getMethod("getInstance").invoke(null);
+            return (Boolean) FLOODGATE.getMethod("isFloodgatePlayer", java.util.UUID.class)
+                    .invoke(instance, p.getUniqueId());
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
             return p.getUniqueId().getMostSignificantBits() == 0;
         }
@@ -45,6 +57,17 @@ public final class Bedrock {
             case STAND_IN -> false;
             case AUTO -> new File(plugins, "Geyser-Spigot/extensions/geyserdisplayentity/block_meshes.json").isFile();
         };
+    }
+
+    private static boolean watching;
+
+    /** A Bedrock player is being sent the real models. */
+    public static boolean watching() {
+        return watching;
+    }
+
+    public static void watching(boolean value) {
+        watching = value;
     }
 
     /** Who needs the particle stand-ins right now. */

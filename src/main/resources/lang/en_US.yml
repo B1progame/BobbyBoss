@@ -144,6 +144,8 @@ hud:
   intro: "Awakening ..."
   dying: "Defeated"
 fight:
+  hit: "<red>-{0} <gray>| <gold>{1} / {2}"
+  hit-clone: "<red>-{0} <gray>| <light_purple>clone {1}"
   phase-title: "<gold><bold>Phase"
   hint:
     beam: "<yellow>Step aside once he locks on!"
@@ -267,6 +269,7 @@ gui:
   "on": "<green>on"
   "off": "<red>off"
 cmd:
+  calibration: "<green>Test shapes placed for two minutes. Screenshot them on Java and on Bedrock from the same spot."
   usage: "<gray>/bobby"
   console-usage: "<gray>bobby admin <reload|setkills n|reset confirm|despawn|givearmor player|debug> (everything else is in the in-game menu)"
   real-spawned: "<green>The real Bobby has been called. Defeating him counts and drops the armour."
@@ -300,11 +303,6 @@ cmd:
   no-player: "<red>Player not found."
   armor-given: "<green>Armor given to {0}."
   inventory-full: "<red>That inventory is full."
-status:
-  vulnerable: "<green><bold>Vulnerable - attack now!"
-  phase: "<red>Invulnerable - phase change"
-  summon: "<light_purple>His elite clones are arriving"
-  elites: "<light_purple>Protected by his elites ({0}%) - kill the clones"
 advancement:
   fought:
     title: "Against the Original"
@@ -336,6 +334,9 @@ drop:
   not-yours: "<red>This armour belongs to {0}"
   full: "<red>Make room in your inventory first - it will wait for you"
 admin:
+  calibrate:
+    name: "<gold>Bedrock test shapes"
+    lore1: "<gray>Three labelled, tipped bars for 2 minutes"
   title-main: "Bobby admin"
   title-kills: "Clone counter"
   title-reset: "Really reset?"

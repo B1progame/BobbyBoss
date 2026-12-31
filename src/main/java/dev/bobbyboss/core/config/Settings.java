@@ -142,8 +142,8 @@ public final class Settings {
         runSpeed = num("boss.run-speed", .62, .02, 1.5);
         thresholds = thresholds();
         for (int i = 1; i <= PhasePlan.PHASES; i++) phaseAttacks.put(i, phaseAttacks(i));
-        eliteReduction = num("phases.damage-reduction-while-elites-live", .6, 0, .95);
-        guardianReduction = num("phases.guardian-extra-reduction", .25, 0, .9);
+        eliteReduction = num("phases.damage-reduction-while-elites-live", .4, 0, .95);
+        guardianReduction = num("phases.guardian-extra-reduction", .15, 0, .9);
         arenaRadius = num("arena.radius", 48, 12, 80);
         String world = str("arena.world", "");
         arena = world.isBlank() ? null : new Arena(world, num("arena.x", 0, -3e7, 3e7),

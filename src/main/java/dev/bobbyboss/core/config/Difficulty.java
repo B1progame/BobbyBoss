@@ -11,9 +11,9 @@ public record Difficulty(double health, double healthPerPlayer, double healthGro
                          double eliteHealthPerPlayer, int dodgeCooldownTicks, double sprintChance,
                          double regenIdle, double regenCombat, double smashFactor) {
     public enum Preset {
-        NORMAL(new Difficulty(2000, 900, 0, 80, 40, .01, .05, 0, 2.5, 15, 1.3, 1, .3, 160, .25, .001, 0, .5)),
-        RAID(new Difficulty(4500, 6500, 470, 30, 12, .003, .05, 4500, 6, 17, .7, .6, 1.6, 70, .5, .001, .00003, .15)),
-        NIGHTMARE(new Difficulty(5500, 7000, 500, 25, 10, .004, .07, 4800, 8, 18, .55, .5, 2, 55, .65, .0015, .00004, .1));
+        NORMAL(new Difficulty(3000, 1350, 0, 300, 300, .01, .05, 0, 2.5, 15, 1.3, 1, .3, 160, .25, .001, 0, .5)),
+        RAID(new Difficulty(8000, 11700, 850, 200, 200, .003, .05, 4500, 6, 17, .7, .6, 1.6, 70, .5, .001, .00003, .35)),
+        NIGHTMARE(new Difficulty(10000, 12600, 900, 200, 200, .004, .07, 4800, 8, 18, .55, .5, 2, 55, .65, .0015, .00004, .25));
 
         public final Difficulty values;
 

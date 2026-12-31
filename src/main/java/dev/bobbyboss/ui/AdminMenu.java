@@ -103,6 +103,7 @@ public final class AdminMenu implements Listener {
         button(h, p, 31, Material.CLOCK, "animations", q -> show(q, Screen.ANIMATIONS, 0));
         button(h, p, 32, Material.GOLDEN_HORSE_ARMOR, "armour", q -> show(q, Screen.ARMOUR, 0));
         button(h, p, 33, Material.SPYGLASS, "check", closing(act::check));
+        button(h, p, 34, Material.PAINTING, "calibrate", closing(act::calibrate));
         button(h, p, 39, Material.REPEATER, "reload", q -> act.reload(q));
         button(h, p, 40, Material.WATER_BUCKET, "cleanup", q -> act.cleanup(q));
         List<Component> debug = new ArrayList<>();

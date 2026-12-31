@@ -44,6 +44,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
@@ -92,8 +93,6 @@ public final class Encounter implements Battlefield {
     private int lastEliteStart;
     private final Map<Fighter, Long> specialAt = new HashMap<>();
     private final Map<Fighter, Long> jabAt = new HashMap<>();
-    private final Map<UUID, BossBar> statusBars = new HashMap<>();
-    private int openUntil;
     private final List<Effect> effects = new ArrayList<>();
     private final List<Effect> incoming = new ArrayList<>();
     private final Map<UUID, BossBar> bars = new HashMap<>();
@@ -294,8 +293,11 @@ public final class Encounter implements Battlefield {
     /* damage intake */
 
     private void standIns() {
-        List<Player> viewers = Bedrock.displaysWork(settings.bedrockMode, plugin.getDataFolder().getParentFile())
-                ? List.of() : audience().stream().filter(p -> Bedrock.is(p, settings.bedrockNames)).toList();
+        List<Player> bedrock = audience().stream().filter(p -> Bedrock.is(p, settings.bedrockNames)).toList();
+        boolean displays = !bedrock.isEmpty()
+                && Bedrock.displaysWork(settings.bedrockMode, plugin.getDataFolder().getParentFile());
+        Bedrock.watching(displays);
+        List<Player> viewers = displays ? List.of() : bedrock;
         Bedrock.viewers(viewers);
         boss.standIn(plugin, viewers);
         elites.forEach(f -> f.standIn(plugin, viewers));
@@ -310,22 +312,20 @@ public final class Encounter implements Battlefield {
     }
 
     public void damaged(Fighter fighter, Player attacker, double amount, boolean projectile) {
-        if (state == State.INTRO || state == State.ENRAGING || state == State.DYING || state == State.DONE
-                || amount <= 0) {
+        if (state == State.INTRO || state == State.DYING || state == State.DONE || amount <= 0) {
             return;
         }
-        // a crossed threshold holds until its transition has played, so no phase is skipped
-        if (fighter == boss && health.phase() > shownPhase) return;
         if (attacker != null) {
-            // no sniping from outside the arena
-            if (!targets().contains(attacker)) return;
+            // no sniping from outside the arena (creative players may hit: that is how admins try things)
+            if (flatDistance(attacker.getLocation(), centre) > radius()) return;
             if (projectile && flatDistance(attacker.getLocation(), boss.position()) > 18) {
                 amount *= .35;
                 sprintNext = true;
             }
             if (!projectile && attacker.getInventory().getItemInMainHand().getType() == Material.MACE
                     && attacker.getFallDistance() > 1.5f) {
-                amount = Math.min(amount, difficulty.maxHit()) * difficulty.smashFactor();
+                // the one guard left: a fall with a mace must not delete him in a single blow
+                amount = Math.min(amount * difficulty.smashFactor(), difficulty.maxHit() / 5);
                 antiAir = true;
                 vfx.sound(boss.position(), Sound.ITEM_SHIELD_BLOCK, 2f, .5f);
             }
@@ -336,25 +336,56 @@ public final class Encounter implements Battlefield {
         }
         if (attacker != null) amount = limiter.allow(attacker.getUniqueId(), amount, age);
         if (amount <= 0) return;
-        Location at = fighter.position().add(0, 1.2 * fighter.scale, 0);
         if (fighter == boss) {
-            double dealt = health.damage(amount);
-            if (attacker != null) damage.merge(attacker.getUniqueId(), dealt, Double::sum);
-            if (dealt <= 0) return;
-            if (attacker != null) finalBlow = attacker.getUniqueId();
-            boss.flinch();
-            vfx.sound(at, Sound.ENTITY_HORSE_HURT, 1.2f, .6f);
-            if (health.reduction() > 0) vfx.particle(Particle.ENCHANTED_HIT, at, 10, 1, .1);
-            else vfx.cloud(Vfx.GOLD, at, 6, .6);
-            if (health.dead()) die();
+            hurtBoss(attacker, amount);
         } else if (fighter.health > 0) {
-            double dealt = Math.min(amount, fighter.health);
-            fighter.health -= dealt;
-            if (attacker != null) damage.merge(attacker.getUniqueId(), dealt, Double::sum);
-            fighter.flinch();
-            vfx.sound(at, Sound.ENTITY_HORSE_HURT, 1f, 1f);
-            vfx.cloud(Vfx.GOLD, at, 5, .4);
+            hurtElite(fighter, attacker, amount);
         }
+    }
+
+    private void hurtBoss(Player attacker, double amount) {
+        Location at = boss.position().add(0, 1.2 * boss.scale, 0);
+        // a threshold crossed a moment ago holds the next one until its transition has played
+        health.hold(health.phase() > shownPhase);
+        double dealt = health.damage(amount);
+        if (attacker != null && dealt > 0) {
+            damage.merge(attacker.getUniqueId(), dealt, Double::sum);
+            finalBlow = attacker.getUniqueId();
+        }
+        // every hit reacts, also one that only reaches the end of a phase
+        boss.flinch();
+        vfx.sound(at, Sound.ENTITY_HORSE_HURT, 1.2f, .6f);
+        if (dealt <= 0 && health.reduction() > 0) {
+            // while he is pinned at the end of the elite phase, hits on him wear the clones down
+            Fighter weakest = elites.stream().filter(f -> f.health > 0)
+                    .min((a, b) -> Double.compare(a.health, b.health)).orElse(null);
+            if (weakest != null) hurtElite(weakest, attacker, amount * (1 - health.reduction()));
+            vfx.particle(Particle.ENCHANTED_HIT, at, 10, 1, .1);
+            return;
+        }
+        if (health.reduction() > 0) vfx.particle(Particle.ENCHANTED_HIT, at, 10, 1, .1);
+        else vfx.cloud(Vfx.GOLD, at, 6, .6);
+        show(attacker, dealt, health.health(), health.max());
+        if (health.dead()) die();
+    }
+
+    private void hurtElite(Fighter fighter, Player attacker, double amount) {
+        Location at = fighter.position().add(0, 1.2 * fighter.scale, 0);
+        double dealt = Math.min(amount, fighter.health);
+        fighter.health -= dealt;
+        if (attacker != null) damage.merge(attacker.getUniqueId(), dealt, Double::sum);
+        fighter.flinch();
+        vfx.sound(at, Sound.ENTITY_HORSE_HURT, 1f, 1f);
+        vfx.cloud(Vfx.GOLD, at, 5, .4);
+        show(attacker, dealt, fighter.health, 0);
+    }
+
+    /** What the hit did, over the hotbar. */
+    private void show(Player attacker, double dealt, double left, double max) {
+        if (attacker == null) return;
+        attacker.sendActionBar(plugin.lang().get(attacker, max > 0 ? "fight.hit" : "fight.hit-clone",
+                String.format(Locale.ROOT, "%.1f", dealt), String.valueOf((long) Math.ceil(left)),
+                String.valueOf(Math.round(max))));
     }
 
     public void playerDied(Player player) {
@@ -467,6 +498,12 @@ public final class Encounter implements Battlefield {
     }
 
     public void tick() {
+        // nobody near enough to see him: nothing to animate or send
+        if ((state == State.FIGHT || state == State.STAGGERED) && audience().isEmpty()) {
+            age++;
+            if (settings.timeoutSeconds > 0 && ++emptyTicks > settings.timeoutSeconds * 20) finish(Outcome.ABORTED);
+            return;
+        }
         if (state == State.DONE) return;
         age++;
         stateTicks++;
@@ -706,7 +743,6 @@ public final class Encounter implements Battlefield {
             }
         }
         if (recovery > 0) {
-            openUntil = age + 15; // keeps the status line from flickering between short windows
             recovery--;
             boss.face(to, 8);
             return; // the punish window: Bobby stands still
@@ -1165,8 +1201,6 @@ public final class Encounter implements Battlefield {
             Player p = Bukkit.getPlayer(e.getKey());
             if (p != null && audience.contains(p)) return false;
             if (p != null) p.hideBossBar(e.getValue());
-            BossBar line = statusBars.remove(e.getKey());
-            if (p != null && line != null) p.hideBossBar(line);
             return true;
         });
         String phase = state == State.INTRO ? "hud.intro" : state == State.DYING ? "hud.dying" : "name.phase." + health.phase();
@@ -1192,43 +1226,9 @@ public final class Encounter implements Battlefield {
             bar.name(name);
             bar.progress(health.fraction());
             bar.color(colour);
-            status(p);
         }
     }
 
-    /** The line beneath the health bar: why he stands, or why hits do little or nothing. */
-    private void status(Player p) {
-        String key = null;
-        Object arg = "";
-        BossBar.Color colour = BossBar.Color.RED;
-        if (state == State.ENRAGING || (state == State.FIGHT && health.phase() > shownPhase)) {
-            key = "status.phase";
-        } else if (state == State.SUMMONING) {
-            key = "status.summon";
-            colour = BossBar.Color.PURPLE;
-        } else if (state == State.FIGHT && health.reduction() > 0) {
-            key = "status.elites";
-            arg = (int) Math.round(health.reduction() * 100);
-            colour = BossBar.Color.PURPLE;
-        } else if (state == State.STAGGERED || (state == State.FIGHT && (recovery > 0 || age < openUntil))) {
-            key = "status.vulnerable";
-            colour = BossBar.Color.GREEN;
-        }
-        BossBar line = statusBars.get(p.getUniqueId());
-        if (key == null) {
-            if (line != null) p.hideBossBar(line);
-            statusBars.remove(p.getUniqueId());
-            return;
-        }
-        var name = plugin.lang().get(p, key, arg);
-        if (line == null) {
-            line = BossBar.bossBar(name, 1f, colour, BossBar.Overlay.PROGRESS);
-            statusBars.put(p.getUniqueId(), line);
-            p.showBossBar(line);
-        }
-        line.name(name);
-        line.color(colour);
-    }
 
     public boolean shows(Player p) {
         return bars.containsKey(p.getUniqueId());
@@ -1268,6 +1268,7 @@ public final class Encounter implements Battlefield {
     /** Removes everything this encounter created. Safe to call more than once. */
     public void dispose() {
         Bedrock.viewers(List.of());
+        Bedrock.watching(false);
         ritual.remove();
         clearEffects();
         boss.remove();
@@ -1279,11 +1280,6 @@ public final class Encounter implements Battlefield {
             if (p != null) p.hideBossBar(bar);
         });
         bars.clear();
-        statusBars.forEach((id, bar) -> {
-            Player p = Bukkit.getPlayer(id);
-            if (p != null) p.hideBossBar(bar);
-        });
-        statusBars.clear();
         chunkTickets(false);
         state = State.DONE;
     }

@@ -83,3 +83,10 @@ tasks.register<JavaExec>("review") {
     mainClass.set("dev.bobbyboss.preview.Review")
     args(providers.gradleProperty("recDir").getOrElse("rec"), "docs/preview/attacks")
 }
+
+tasks.register<JavaExec>("bedrockSim") {
+    description = "Draws the boss as Java and as the Bedrock pack compose it"
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("dev.bobbyboss.preview.BedrockSim")
+    args("docs/preview")
+}

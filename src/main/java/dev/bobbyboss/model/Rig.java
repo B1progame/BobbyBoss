@@ -12,11 +12,16 @@ import org.bukkit.entity.BlockDisplay;
 import org.joml.Matrix4f;
 
 /**
- * The block displays of one model. Every display sits at the model origin with no rotation of its
- * own; its matrix carries yaw, scale and pose, and the client interpolates between updates.
+ * The block displays of one model. They share one anchor near the model and have no rotation of their
+ * own; each matrix carries the offset from the anchor, yaw, scale and pose, and the client
+ * interpolates between updates. Walking costs no teleports, only transform updates.
  */
 public final class Rig {
     private static final int INTERPOLATION = 2;
+    /** How far the model may walk from its displays before they are moved after it. */
+    private static final double LEASH = 4;
+    /** Smaller changes than this (blocks) are not worth a packet. */
+    private static final float UNSEEN = .008f;
 
     private final BossModel model;
     private final float scale;
@@ -63,21 +68,26 @@ public final class Rig {
     /** reveal below 1 assembles the model from the ground up. */
     public void render(Location origin, float yaw, Pose pose, float reveal) {
         Location target = flat(origin);
-        boolean moved = !target.equals(at);
-        at = target;
+        boolean moved = !target.getWorld().equals(at.getWorld()) || target.distanceSquared(at) > LEASH * LEASH;
+        if (moved) at = target;
+        Matrix4f offset = new Matrix4f().translation((float) (target.getX() - at.getX()),
+                (float) (target.getY() - at.getY()), (float) (target.getZ() - at.getZ()));
         Matrix4f[] matrices = model.pose(pose, true);
         Matrix4f base = new Matrix4f().rotateY((float) Math.toRadians(-yaw)).scale(scale / 16f);
         for (int i = 0; i < parts.size(); i++) {
             BlockDisplay d = parts.get(i);
             if (!d.isValid()) continue;
             if (moved) d.teleport(at);
-            Matrix4f m = new Matrix4f(base).mul(matrices[i]);
+            Matrix4f m = new Matrix4f(offset).mul(base).mul(matrices[i]);
             if (reveal < 1) {
-                float height = m.getTranslation(new org.joml.Vector3f()).y / (3f * scale);
+                float height = (m.getTranslation(new org.joml.Vector3f()).y - offset.m31()) / (3f * scale);
                 if (height > reveal * 1.3f) m = new Matrix4f().scale(0);
             }
-            if (last[i] != null && last[i].equals(m, 1e-4f)) continue;
+            // a re-anchored display must get its new offset together with the teleport
+            if (!moved && last[i] != null && last[i].equals(m, UNSEEN)) continue;
             last[i] = m;
+            int smooth = dev.bobbyboss.bedrock.Bedrock.watching() ? 2 * INTERPOLATION : INTERPOLATION;
+            if (d.getInterpolationDuration() != smooth) d.setInterpolationDuration(smooth);
             d.setInterpolationDelay(0);
             d.setTransformation(Transforms.of(m));
         }
