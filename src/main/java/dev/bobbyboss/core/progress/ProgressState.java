@@ -27,6 +27,8 @@ public final class ProgressState {
     public final Set<String> rewarded = new LinkedHashSet<>();
     /** Armours decided but not yet handed over: player -> item ids. */
     public final Map<UUID, List<String>> pendingArmor = new HashMap<>();
+    /** Advancements earned but not yet given: player -> ids. */
+    public final Map<UUID, List<String>> pendingAdvancements = new HashMap<>();
     private final Set<UUID> countedDeaths = new LinkedHashSet<>();
 
     public record KillResult(boolean counted, long total, boolean reachedGoal, List<Long> milestones) {
@@ -112,6 +114,7 @@ public final class ProgressState {
         m.put("notifications-off", notificationsOff.stream().map(UUID::toString).toList());
         m.put("rewarded", new ArrayList<>(rewarded));
         m.put("pending-armor", keys(pendingArmor));
+        m.put("pending-advancements", keys(pendingAdvancements));
         return m;
     }
 
@@ -132,6 +135,8 @@ public final class ProgressState {
         map(m.get("names")).forEach((k, v) -> s.names.put(k, v.toString()));
         map(m.get("languages")).forEach((k, v) -> s.languages.put(k, v.toString()));
         map(m.get("pending-armor")).forEach((k, v) -> s.pendingArmor.put(k,
+                new ArrayList<>(((List<?>) v).stream().map(Object::toString).toList())));
+        map(m.get("pending-advancements")).forEach((k, v) -> s.pendingAdvancements.put(k,
                 new ArrayList<>(((List<?>) v).stream().map(Object::toString).toList())));
         list(m.get("hud-hidden")).forEach(o -> s.hudHidden.add(UUID.fromString(o.toString())));
         list(m.get("notifications-off")).forEach(o -> s.notificationsOff.add(UUID.fromString(o.toString())));

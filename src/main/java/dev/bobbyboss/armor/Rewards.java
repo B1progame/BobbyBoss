@@ -17,8 +17,12 @@ import org.bukkit.inventory.ItemStack;
 public final class Rewards implements Listener {
     private final BobbyPlugin plugin;
 
+    private final Advancements advancements;
+
     public Rewards(BobbyPlugin plugin) {
         this.plugin = plugin;
+        this.advancements = new Advancements(plugin);
+        advancements.register();
     }
 
     /** test fights have no encounter state to complete, only a reward to record. */
@@ -28,6 +32,11 @@ public final class Rewards implements Listener {
         boolean fresh = test ? state.decideReward(encounterId, winners)
                 : state.completeEncounter(encounterId, winners, plugin.settings().repeatable);
         if (!fresh) return;
+        if (!test) {
+            var participants = damage.entrySet().stream().filter(e -> e.getValue() > 0).map(Map.Entry::getKey)
+                    .collect(java.util.stream.Collectors.toSet());
+            advancements.earn(state, participants, winners);
+        }
         plugin.store().saveNow();
         for (UUID id : damage.keySet()) {
             Player p = Bukkit.getPlayer(id);
@@ -40,6 +49,7 @@ public final class Rewards implements Listener {
             for (Player online : Bukkit.getOnlinePlayers()) plugin.lang().send(online, "chat.winner", name);
         }
         deliverAll();
+        Bukkit.getOnlinePlayers().forEach(advancements::deliver);
     }
 
     private void extras(Player p) {
@@ -81,6 +91,7 @@ public final class Rewards implements Listener {
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (!p.isOnline()) return;
             deliver(p);
+            advancements.deliver(p);
             if (plugin.store().state().pendingArmor.containsKey(p.getUniqueId())) {
                 plugin.lang().send(p, "chat.armor-waiting");
             }

@@ -252,4 +252,13 @@ class LogicTest {
         assertEquals(10_000, s.requiredKills);
         assertTrue(warnings.size() >= 5, warnings.toString());
     }
+
+    @Test
+    void earnedAdvancementsSurviveARestart() {
+        var state = new dev.bobbyboss.core.progress.ProgressState();
+        var id = java.util.UUID.randomUUID();
+        state.pendingAdvancements.put(id, new java.util.ArrayList<>(java.util.List.of("fought", "slayer")));
+        var loaded = dev.bobbyboss.core.progress.ProgressState.fromMap(state.toMap());
+        assertEquals(java.util.List.of("fought", "slayer"), loaded.pendingAdvancements.get(id));
+    }
 }
