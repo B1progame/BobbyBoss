@@ -1,7 +1,10 @@
 # BobbyBoss 1.0.0 - The Ten-Thousandth Clone
 
-A Paper raid boss for vanilla Java clients: no mods, no resource pack, no other plugins. Bedrock players
-via Geyser see a plain horse instead of the model; see [docs/BEDROCK.md](docs/BEDROCK.md).
+A Paper raid boss. Java players need no mods and no resource pack. Bedrock players join through Geyser with the
+add-on in this repository; see [docs/BEDROCK.md](docs/BEDROCK.md). The Bedrock visuals have not been confirmed on
+a real device since the last fixes.
+
+**Download:** see [Releases](https://github.com/B1progame/BobbyBoss/releases).
 German and English, chosen per player.
 
 > **Status: early version.** Every attack has been checked to take health from a real protocol client on a
