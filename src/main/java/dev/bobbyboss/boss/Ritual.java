@@ -108,12 +108,17 @@ final class Ritual {
     /** A golden cube lands above each pillar, with a flash. */
     private void crown(int i) {
         double a = Math.PI / 4 + i * Math.PI / 2;
-        Location top = around(a, CIRCLE, 6.6);
-        field.effect(new Prop(field.tags(), centre, Material.GOLD_BLOCK, 132, t -> {
-            double size = 1.1 * ease(t / 10.0) * ease((132 - t) / 12.0);
-            double y = 7.2 + Math.sin(t * .1 + i) * .3;
-            return Prop.box(Math.cos(a) * CIRCLE, y, Math.sin(a) * CIRCLE, size, size, size, t * .11, .8);
-        }));
+        Location top = around(a, CIRCLE, 7.2);
+        for (int k = 0; k < 2; k++) {
+            boolean shell = k == 1;
+            field.effect(new Prop(field.tags(), centre, shell ? Material.YELLOW_STAINED_GLASS : Material.GOLD_BLOCK,
+                    132, t -> {
+                double size = (shell ? 1.25 : .7) * ease(t / 10.0) * ease((132 - t) / 12.0);
+                double y = 8.2 + Math.sin(t * .1 + i) * .3 - size / 2;
+                return Prop.box(Math.cos(a) * CIRCLE, y, Math.sin(a) * CIRCLE, size, size, size,
+                        t * (shell ? -.07 : .11), .8);
+            }));
+        }
         centre.getWorld().strikeLightningEffect(top);
         field.vfx().particle(Particle.END_ROD, top.clone().add(0, 1, 0), 30, .5, .12);
     }
@@ -225,24 +230,60 @@ final class Ritual {
         }));
     }
 
+    /** Four carved pillars: stepped foot, banded shaft with glowing veins, capital and lamp. */
     private void pillars() {
         for (int i = 0; i < 4; i++) {
             double a = Math.PI / 4 + i * Math.PI / 2;
             double x = Math.cos(a) * CIRCLE;
             double z = Math.sin(a) * CIRCLE;
-            Material[] layers = {Material.BLACKSTONE, Material.BLACKSTONE, Material.GOLD_BLOCK,
-                    Material.BLACK_CONCRETE};
-            for (int l = 0; l < layers.length; l++) {
-                int level = l;
-                double w = l == 3 ? 1.9 : 1.3;
-                field.effect(new Prop(field.tags(), centre, layers[l], TICKS - 40, t -> {
-                    double rise = ease(t / 40.0);
-                    double sink = t > 210 ? Math.min(1, (t - 210) / 30.0) : 0;
-                    double y = -6 + (6 + level * 1.6) * rise - sink * 8;
-                    return Prop.box(x, y, z, w, 1.6, w, -a, 0);
-                }));
+            // height of the bottom, width, height of the piece
+            part(x, z, a, 0, 0, Material.DEEPSLATE, 0, 2.5, .45);
+            part(x, z, a, 0, 0, Material.GILDED_BLACKSTONE, .45, 2, .4);
+            part(x, z, a, 0, 0, Material.GOLD_BLOCK, .85, 1.7, .25);
+            part(x, z, a, 0, 0, Material.BLACKSTONE, 1.1, 1.05, 1.8);
+            part(x, z, a, 0, 0, Material.GOLD_BLOCK, 2.9, 1.45, .3);
+            part(x, z, a, 0, 0, Material.GILDED_BLACKSTONE, 3.2, 1.05, 1.4);
+            part(x, z, a, 0, 0, Material.RAW_GOLD_BLOCK, 4.6, 1.4, .25);
+            part(x, z, a, 0, 0, Material.CRYING_OBSIDIAN, 4.85, .85, .85);
+            part(x, z, a, 0, 0, Material.GOLD_BLOCK, 5.7, 1.6, .35);
+            part(x, z, a, 0, 0, Material.BLACK_CONCRETE, 6.05, 2, .45);
+            part(x, z, a, 0, 0, Material.SHROOMLIGHT, 6.5, .9, .4);
+            for (int side = 0; side < 4; side++) {
+                double s = side * Math.PI / 2;
+                part(x, z, a, Math.cos(s) * .55, Math.sin(s) * .55, Material.SHROOMLIGHT, 1.2, .16, 1.6);
+                part(x, z, a, Math.cos(s) * .55, Math.sin(s) * .55, Material.RAW_GOLD_BLOCK, 3.3, .16, 1.2);
+                // a tooth on each corner of the capital
+                double c = s + Math.PI / 4;
+                part(x, z, a, Math.cos(c) * 1.25, Math.sin(c) * 1.25, Material.GOLD_BLOCK, 6.3, .3, .55);
             }
+            runes(x, z, i);
             field.vfx().sound(around(a, CIRCLE, 0), Sound.BLOCK_DEEPSLATE_BREAK, 4f, .5f);
+        }
+    }
+
+    private void part(double x, double z, double yaw, double dx, double dz, Material material, double bottom,
+                      double width, double height) {
+        org.joml.Vector3f off = new org.joml.Vector3f((float) dx, 0, (float) dz).rotateY((float) -yaw);
+        field.effect(Prop.plain(field.tags(), centre, material, TICKS - 40, t -> {
+            double rise = ease(t / 40.0);
+            double sink = t > 210 ? Math.min(1, (t - 210) / 30.0) : 0;
+            double y = bottom - 7.5 * (1 - rise) - sink * 8;
+            return Prop.box(x + off.x, y, z + off.z, width, height, width, -yaw, 0);
+        }));
+    }
+
+    /** Three little stones of different kinds that climb round a pillar once it stands. */
+    private void runes(double x, double z, int pillar) {
+        Material[] kinds = {Material.SEA_LANTERN, Material.GOLD_BLOCK, Material.CRYING_OBSIDIAN};
+        for (int k = 0; k < 3; k++) {
+            int n = k;
+            field.effect(new Prop(field.tags(), centre, kinds[k], TICKS - 70, t -> {
+                double turn = n * Math.PI * 2 / 3 + t * .11 + pillar;
+                double size = .36 * ease((t - 40) / 15.0) * ease((TICKS - 70 - t) / 15.0);
+                double y = 1.4 + n * 1.5 + Math.sin(t * .08 + n) * .6;
+                return Prop.box(x + Math.cos(turn) * 1.35, y, z + Math.sin(turn) * 1.35, size, size, size,
+                        t * .13, .7);
+            }));
         }
     }
 

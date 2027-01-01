@@ -21,9 +21,12 @@ public final class Flair implements Effect {
     private final Supplier<Float> yaw;
     private final double size;
     private final int hit;
+    private final java.util.function.Consumer<Location> struck;
     private int age;
 
-    public Flair(Vfx vfx, Signature look, Supplier<Location> feet, Supplier<Float> yaw, double scale, int hit) {
+    public Flair(Vfx vfx, Signature look, Supplier<Location> feet, Supplier<Float> yaw, double scale, int hit,
+                 java.util.function.Consumer<Location> struck) {
+        this.struck = struck;
         this.vfx = vfx;
         this.look = look;
         this.feet = feet;
@@ -41,6 +44,7 @@ public final class Flair implements Effect {
             draw(at, size * (2.6 - 1.4 * f), f, 20 + (int) (f * 20));
             ring(at, size * (2.2 - 1.3 * f), 14, dust(1.2f), .1);
         } else if (age == hit) {
+            struck.accept(at);
             draw(at, size * 1.9, 1, POINTS);
             ring(at, size * 1.3, 24, tint(2f), .15);
             vfx.particle(accent(), at.clone().add(0, 1.4 * size, 0), 24, .8 * size, .08);

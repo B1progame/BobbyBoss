@@ -6,11 +6,13 @@ import dev.bobbyboss.bedrock.Bedrock;
 import dev.bobbyboss.core.progress.Drop;
 import dev.bobbyboss.core.progress.ProgressState;
 import dev.bobbyboss.core.text.Catalog.Language;
+import dev.bobbyboss.vfx.Prop;
 import dev.bobbyboss.vfx.Vfx;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntFunction;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -53,6 +55,8 @@ public final class RewardDrops implements Listener {
     private final BobbyPlugin plugin;
     private final Vfx vfx;
     private final Map<String, Show> shows = new HashMap<>();
+    /** Effects that outlive their drop, like the shards that follow a claim. */
+    private final List<Prop> loose = new ArrayList<>();
     private long tick;
 
     public RewardDrops(BobbyPlugin plugin) {
@@ -87,9 +91,17 @@ public final class RewardDrops implements Listener {
 
     public void tick() {
         tick++;
+        loose.removeIf(prop -> {
+            if (prop.tick()) return false;
+            prop.remove();
+            return true;
+        });
         List<Drop> drops = plugin.store().state().drops;
         if (drops.isEmpty()) {
-            if (!shows.isEmpty()) shutdown();
+            if (!shows.isEmpty()) {
+                shows.values().forEach(Show::remove);
+                shows.clear();
+            }
             return;
         }
         for (Drop drop : List.copyOf(drops)) {
@@ -108,6 +120,8 @@ public final class RewardDrops implements Listener {
     public void shutdown() {
         shows.values().forEach(Show::remove);
         shows.clear();
+        loose.forEach(Prop::remove);
+        loose.clear();
     }
 
     @EventHandler
@@ -147,8 +161,42 @@ public final class RewardDrops implements Listener {
         vfx.particle(Particle.FIREWORK, from, 30, .2, .2);
         vfx.sound(from, Sound.ENTITY_PLAYER_LEVELUP, 1.5f, 1.2f);
         vfx.sound(from, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 2f, 1.6f);
+        celebrate(show.base, p);
         show.remove();
         shows.remove(drop.item);
+    }
+
+    /** Gold spirals up around the winner and a ring runs out from where the armour lay. */
+    private void celebrate(Location base, Player p) {
+        Location feet = p.getLocation();
+        for (int i = 0; i < 18; i++) {
+            int n = i;
+            loose.add(new Prop(plugin.tags(), feet, i % 3 == 0 ? Material.SEA_LANTERN : Material.GOLD_BLOCK, 34, t -> {
+                double a = n * Math.PI / 3 + t * .35;
+                double r = 1.5 * ease((34 - t) / 30.0);
+                double size = .22 * ease(t / 6.0) * ease((34 - t) / 10.0);
+                return Prop.box(Math.cos(a) * r, n * .06 + t * .07, Math.sin(a) * r, size, size, size, a * 2, .7);
+            }));
+        }
+        ring(loose, base, 24, 1, 7, 22);
+    }
+
+    private void ring(List<Prop> into, Location base, int parts, double from, double to, int life) {
+        for (int i = 0; i < parts; i++) {
+            double a = i * Math.PI * 2 / parts;
+            into.add(new Prop(plugin.tags(), base, Material.GOLD_BLOCK, life, t -> {
+                double r = from + (to - from) * ease(t / (double) life);
+                double fade = ease((life - t) / 10.0);
+                return Prop.box(Math.cos(a) * r, .05, Math.sin(a) * r, .35 * fade, .6 * fade,
+                        r * Math.PI * 2 / parts * .7 * fade, -a, 0);
+            }));
+        }
+    }
+
+    /** 0 to 1, fast at first and settling without overshoot. */
+    private static double ease(double x) {
+        double p = 1 - Math.clamp(x, 0, 1);
+        return 1 - p * p * p;
     }
 
     private static boolean mine(Drop drop, Player p) {
@@ -172,6 +220,9 @@ public final class RewardDrops implements Listener {
         private final List<BlockDisplay> shoes = new ArrayList<>();
         private final List<BlockDisplay> shafts = new ArrayList<>();
         private final Map<Language, TextDisplay> names = new HashMap<>();
+        /** Short effects of the reveal, and the pieces that stay while the armour waits. */
+        private final List<Prop> moments = new ArrayList<>();
+        private final List<Prop> staying = new ArrayList<>();
 
         Show(Drop drop, int age) {
             this.drop = drop;
@@ -198,6 +249,18 @@ public final class RewardDrops implements Listener {
             if (armour != null && !armour.isValid()) remove();
             int t = age;
             age += 2;
+            moments.removeIf(prop -> {
+                if (prop.tick() && prop.tick()) return false;
+                prop.remove();
+                return true;
+            });
+            staying.forEach(prop -> {
+                prop.tick();
+                prop.tick();
+            });
+            if (t == 0) altar();
+            if (t == HUSH) core();
+            if (t == BORN) orbits();
             if (t < HUSH) {
                 gather(t);
                 return;
@@ -229,6 +292,117 @@ public final class RewardDrops implements Listener {
                 if (flat < 5 && t % 20 == 0 && mine(drop, p)) {
                     p.sendActionBar(plugin.lang().get(p, "drop.claim"));
                 }
+            }
+        }
+
+        private void moment(Material material, int life, IntFunction<org.joml.Matrix4f> shape) {
+            moments.add(new Prop(plugin.tags(), base, material, life, shape));
+        }
+
+        /** Rune stones circle in on the spot while shards spiral up out of the ground. */
+        private void altar() {
+            for (int i = 0; i < 16; i++) {
+                double a = i * Math.PI / 8;
+                moment(i % 2 == 0 ? Material.GOLD_BLOCK : Material.BLACK_CONCRETE, BURST, t -> {
+                    double r = 5 - 3.2 * ease(t / (double) BURST);
+                    double turn = a + t * .03 + t * t * .0002;
+                    double grow = ease(t / 10.0) * ease((BURST - t) / 10.0);
+                    return Prop.box(Math.cos(turn) * r, .03, Math.sin(turn) * r, .5 * grow, .1, .9 * grow, -turn, 0);
+                });
+            }
+            for (int i = 0; i < 14; i++) {
+                int n = i;
+                moment(Material.RAW_GOLD_BLOCK, HUSH + 8, t -> {
+                    double f = ease((t - n) / (double) HUSH);
+                    double a = n * 2.4 + t * .1;
+                    double r = 4.5 * (1 - f);
+                    double size = .28 * ease((t - n) / 8.0) * ease((HUSH + 8 - t) / 8.0);
+                    return Prop.box(Math.cos(a) * r, .8 * f, Math.sin(a) * r, size, size, size, t * .2, t * .15);
+                });
+            }
+            vfx.sound(base, Sound.BLOCK_BEACON_ACTIVATE, 2f, .7f);
+        }
+
+        /** A beating cube in a glass shell where the armour will be born. */
+        private void core() {
+            for (int k = 0; k < 2; k++) {
+                boolean shell = k == 1;
+                int life = BORN - HUSH + 8;
+                moment(shell ? Material.YELLOW_STAINED_GLASS : Material.GOLD_BLOCK, life, t -> {
+                    double size = (shell ? 1.1 : .6) * ease(t / 14.0) * ease((life - t) / 6.0)
+                            * (1 + .15 * Math.sin(t * .8));
+                    return Prop.box(0, .8 - size / 2, 0, size, size, size, t * (shell ? -.2 : .3), t * .17);
+                });
+            }
+            vfx.sound(base, Sound.BLOCK_END_PORTAL_FRAME_FILL, 2f, .6f);
+        }
+
+        /** Three tilted rings wrap the rising armour like a gyroscope. */
+        private void orbits() {
+            int life = BURST - BORN;
+            for (int ring = 0; ring < 3; ring++) {
+                int axis = ring;
+                for (int i = 0; i < 10; i++) {
+                    double a = i * Math.PI / 5;
+                    moment(ring == 1 ? Material.SEA_LANTERN : Material.GOLD_BLOCK, life, t -> {
+                        double turn = a + t * (.14 + axis * .05) * (axis == 1 ? -1 : 1);
+                        double rise = ease(t / (double) life);
+                        double r = (2.4 - 1.1 * rise) * ease(t / 8.0);
+                        double size = .16 * ease((life - t) / 6.0);
+                        Vector3f v = new Vector3f((float) (Math.cos(turn) * r), 0, (float) (Math.sin(turn) * r));
+                        v.rotateZ((float) (axis == 0 ? .35 : axis == 1 ? 1.15 : -1.15)).rotateY(axis * 1.1f);
+                        return Prop.box(v.x, .8 + (HOVER - .8) * rise + v.y, v.z, size, size, size, turn * 2, .7);
+                    });
+                }
+            }
+        }
+
+        /** What keeps moving for as long as the armour lies there. */
+        private void stay() {
+            // a bright core inside the glass pillar, and collars of three kinds climbing it
+            staying.add(new Prop(plugin.tags(), base, Material.SEA_LANTERN, Integer.MAX_VALUE,
+                    t -> Prop.box(0, 3.6, 0, .16, 24, .16, 0, 0)));
+            Material[] collars = {Material.GOLD_BLOCK, Material.SHROOMLIGHT, Material.RAW_GOLD_BLOCK,
+                    Material.GILDED_BLACKSTONE};
+            for (int c = 0; c < 8; c++) {
+                int n = c;
+                staying.add(Prop.plain(plugin.tags(), base, collars[c % 4], Integer.MAX_VALUE, t -> {
+                    double h = ((t * .006 + n / 8.0) % 1.0);
+                    // it jumps back to the bottom at no size, so the jump cannot be seen
+                    double size = .95 * ease(h * 8) * ease((1 - h) * 8) * ease(t / 16.0);
+                    return Prop.box(0, 3.8 + h * 20, 0, size, .14, size, t * .05 * (n % 2 == 0 ? 1 : -1), 0);
+                }));
+            }
+            // a stepped foot under the armour
+            Material[] steps = {Material.DEEPSLATE, Material.GILDED_BLACKSTONE, Material.GOLD_BLOCK};
+            double[] width = {2.2, 1.6, 1};
+            for (int s = 0; s < 3; s++) {
+                int step = s;
+                staying.add(Prop.plain(plugin.tags(), base, steps[s], Integer.MAX_VALUE, t -> {
+                    double grow = ease((t - step * 4) / 14.0);
+                    return Prop.box(0, step * .14, 0, width[step] * grow, .14 * grow, width[step] * grow,
+                            Math.PI / 4 * (step % 2), 0);
+                }));
+            }
+            for (int i = 0; i < 12; i++) {
+                double a = i * Math.PI / 6;
+                staying.add(new Prop(plugin.tags(), base, i % 2 == 0 ? Material.GOLD_BLOCK : Material.BLACK_CONCRETE,
+                        Integer.MAX_VALUE, t -> {
+                    double turn = a + t * .012;
+                    double grow = ease(t / 16.0);
+                    return Prop.box(Math.cos(turn) * 2.7, .03, Math.sin(turn) * 2.7, .45 * grow, .08, .9 * grow,
+                            -turn, 0);
+                }));
+            }
+            for (int i = 0; i < 10; i++) {
+                double a = i * Math.PI / 5;
+                staying.add(new Prop(plugin.tags(), base, i % 2 == 0 ? Material.SEA_LANTERN : Material.GOLD_BLOCK,
+                        Integer.MAX_VALUE, t -> {
+                    double turn = a - t * .06;
+                    double size = .15 * ease(t / 16.0);
+                    return Prop.box(Math.cos(turn) * 1.15, HOVER + Math.sin(turn + t * .02) * .55,
+                            Math.sin(turn) * 1.15, size, size, size, t * .1, .7);
+                }));
             }
         }
 
@@ -281,6 +455,19 @@ public final class RewardDrops implements Listener {
             vfx.sound(base, Sound.UI_TOAST_CHALLENGE_COMPLETE, 3f, 1f);
             vfx.sound(base, Sound.BLOCK_BELL_RESONATE, 2f, 1.4f);
             vfx.sound(base, Sound.ITEM_TRIDENT_THUNDER, 1.2f, 1.8f);
+            base.getWorld().strikeLightningEffect(base);
+            base.getWorld().spawnParticle(Particle.FLASH, mid, 1, Color.WHITE);
+            ring(moments, base, 28, 1, 9, 24);
+            for (int i = 0; i < 36; i++) {
+                double a = i * Math.PI / 18;
+                double v = .16 + (i % 4) * .05;
+                double vy = .18 + (i % 3) * .1;
+                moment(i % 3 == 0 ? Material.BLACK_CONCRETE : Material.GOLD_BLOCK, 36, t -> {
+                    double size = .26 * ease((36 - t) / 14.0);
+                    return Prop.box(Math.cos(a) * v * t, Math.max(0, HOVER + vy * t - .02 * t * t),
+                            Math.sin(a) * v * t, size, size, size, t * .3, t * .25);
+                });
+            }
         }
 
         private void decorate(int t, List<Player> near) {
@@ -310,7 +497,7 @@ public final class RewardDrops implements Listener {
             }
             // a tall soft pillar that can be found from far away
             if (pillar == null) pillar = block(base, Material.YELLOW_STAINED_GLASS);
-            shape(pillar, new Vector3f(-.15f, 3.6f, -.15f), new Quaternionf(), new Vector3f(.3f, 24, .3f));
+            shape(pillar, new Vector3f(-.24f, 3.6f, -.24f), new Quaternionf(), new Vector3f(.48f, 24, .48f));
             // four little horseshoes circling
             while (shoes.size() < 12) shoes.add(block(mid, Material.GOLD_BLOCK));
             for (int i = 0; i < shoes.size(); i++) {
@@ -344,6 +531,13 @@ public final class RewardDrops implements Listener {
                 }
             }
             if (t % 100 == 0) vfx.sound(base, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.5f, .8f);
+            if (staying.isEmpty()) stay();
+            if (t % 60 == 0) {
+                for (int i = 0; i < 24; i++) {
+                    double a = i * Math.PI / 12;
+                    vfx.cloud(dust(PALE, 1.4f), base.clone().add(Math.cos(a) * 2.7, .3, Math.sin(a) * 2.7), 2, .05);
+                }
+            }
             names(near);
         }
 
@@ -429,6 +623,10 @@ public final class RewardDrops implements Listener {
         }
 
         void remove() {
+            moments.forEach(Prop::remove);
+            moments.clear();
+            staying.forEach(Prop::remove);
+            staying.clear();
             List<Entity> all = new ArrayList<>(shoes);
             all.addAll(shafts);
             all.addAll(names.values());

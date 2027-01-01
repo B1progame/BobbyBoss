@@ -25,7 +25,7 @@ public final class Review {
     private static final Map<String, Integer> BLOCKS = Map.ofEntries(Map.entry("BROWN_WOOL", 0x724829),
             Map.entry("BROWN_TERRACOTTA", 0x4D3324), Map.entry("DARK_OAK_PLANKS", 0x432B14), Map.entry("BROWN_CONCRETE", 0x603C20),
             Map.entry("BLACK_TERRACOTTA", 0x251710), Map.entry("BLACK_WOOL", 0x15161A), Map.entry("BLACK_CONCRETE", 0x080A0F),
-            Map.entry("GOLD_BLOCK", 0xF6D03D), Map.entry("RAW_GOLD_BLOCK", 0xDDA92E), Map.entry("YELLOW_WOOL", 0xF9C628),
+            Map.entry("GOLD_BLOCK", 0xF6D03D), Map.entry("BLACKSTONE", 0x2E2A31), Map.entry("CRYING_OBSIDIAN", 0x3B1670), Map.entry("GILDED_BLACKSTONE", 0x6B5426), Map.entry("RAW_GOLD_BLOCK", 0xDDA92E), Map.entry("YELLOW_WOOL", 0xF9C628),
             Map.entry("SPRUCE_PLANKS", 0x735531), Map.entry("LIGHT_GRAY_CONCRETE", 0x7D7D73), Map.entry("WHITE_CONCRETE", 0xCFD5D6),
             Map.entry("PURPLE_CONCRETE", 0x64209C), Map.entry("NETHERITE_BLOCK", 0x423D3F), Map.entry("SEA_LANTERN", 0xACC7BE),
             Map.entry("MAGMA_BLOCK", 0xB0471F), Map.entry("SHROOMLIGHT", 0xF29A48), Map.entry("REDSTONE_BLOCK", 0xAF1805),
@@ -121,7 +121,12 @@ public final class Review {
         List<Dot> first = frames.size() > 1 ? frames.get(0).dots : List.of();
         for (Dot d : first) performer.add(d.x, 0, d.z);
         if (!first.isEmpty()) performer.div(first.size());
-        if (name.equals("ritual")) return ritual(frames);
+        if (name.equals("ritual")) {
+            return strip(frames, "ritual", new int[] {30, 55, 90, 125, 160, 188, 196, 214, 228, 250}, 2, 27, 30, 20);
+        }
+        if (name.equals("drop")) {
+            return strip(frames, "drop", new int[] {14, 30, 48, 66, 100, 116, 130, 170, 205, 230}, 2, 13, 30, 18);
+        }
         BufferedImage[] tiles = {
                 tile(frames, 4, performer, 9, 55, 12, "start"),
                 tile(frames, impact / 2, performer, 9, 55, 12, "wind-up"),
@@ -140,13 +145,14 @@ public final class Review {
         return row;
     }
 
-    /** The spawn ritual as a film strip, two rows of five. */
-    private static BufferedImage ritual(List<Frame> frames) {
-        int[] ticks = {30, 55, 90, 125, 160, 188, 196, 214, 228, 250};
+    /** A long effect as a film strip, two rows of five. */
+    private static BufferedImage strip(List<Frame> frames, String name, int[] ticks, float height, float blocks,
+                                       double yaw, double pitch) {
         BufferedImage sheet = new BufferedImage(SIZE * 5, SIZE * 2, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = sheet.createGraphics();
         for (int i = 0; i < ticks.length; i++) {
-            g.drawImage(tile(frames, ticks[i], new Vector3f(0, 2, 0), 27, 30, 20, "ritual"), i % 5 * SIZE, i / 5 * SIZE, null);
+            g.drawImage(tile(frames, ticks[i], new Vector3f(0, height, 0), blocks, yaw, pitch, name),
+                    i % 5 * SIZE, i / 5 * SIZE, null);
         }
         g.dispose();
         return sheet;

@@ -28,7 +28,8 @@ import org.bukkit.inventory.meta.SkullMeta;
 
 /** /bobby admin: every admin function as a button. The right to use it is checked again on each click. */
 public final class AdminMenu implements Listener {
-    private static final int PAGE = 45;
+    /** Seven by four entries a page, inside the frame. */
+    private static final int PAGE = 28;
 
     private enum Screen { MAIN, KILLS, RESET, ATTACKS, ANIMATIONS, MODELS, ARMOUR }
 
@@ -175,7 +176,7 @@ public final class AdminMenu implements Listener {
         AttackType[] all = AttackType.values();
         paged(h, p, all.length, i -> {
             AttackType type = all[i];
-            set(h, i % PAGE, item(type.owner() == Variant.ORIGINAL ? Material.FIRE_CHARGE : Material.ENDER_PEARL,
+            set(h, inside(i), item(type.owner() == Variant.ORIGINAL ? Material.FIRE_CHARGE : Material.ENDER_PEARL,
                     plain(plugin.lang().plain(p, "name.attack." + type.key()), NamedTextColor.GOLD),
                     List.of(plain(type.name().toLowerCase(Locale.ROOT), NamedTextColor.DARK_GRAY))),
                     closing(q -> plugin.adminActions().attack(q, type)));
@@ -184,14 +185,14 @@ public final class AdminMenu implements Listener {
 
     private void animations(Holder h, Player p) {
         Clip[] all = Clip.values();
-        paged(h, p, all.length, i -> set(h, i % PAGE, item(Material.PAPER,
+        paged(h, p, all.length, i -> set(h, inside(i), item(Material.PAPER,
                 plain(all[i].name().toLowerCase(Locale.ROOT), NamedTextColor.YELLOW), List.of()),
                 closing(q -> plugin.adminActions().animation(q, all[i]))));
     }
 
     private void models(Holder h, Player p) {
         Variant[] all = Variant.values();
-        paged(h, p, all.length, i -> set(h, i % PAGE, item(Material.ARMOR_STAND,
+        paged(h, p, all.length, i -> set(h, inside(i), item(Material.ARMOR_STAND,
                 plain(all[i].name().toLowerCase(Locale.ROOT), NamedTextColor.YELLOW), List.of()),
                 closing(q -> plugin.adminActions().model(q, all[i]))));
     }
@@ -205,8 +206,13 @@ public final class AdminMenu implements Listener {
             SkullMeta skull = (SkullMeta) head.getItemMeta();
             skull.setOwningPlayer(target);
             head.setItemMeta(skull);
-            set(h, i % PAGE, head, q -> plugin.adminActions().giveArmor(q, target.isOnline() ? target : null));
+            set(h, inside(i), head, q -> plugin.adminActions().giveArmor(q, target.isOnline() ? target : null));
         });
+    }
+
+    private static int inside(int entry) {
+        int n = entry % PAGE;
+        return 10 + n / 7 * 9 + n % 7;
     }
 
     private void paged(Holder h, Player p, int size, java.util.function.IntConsumer entry) {

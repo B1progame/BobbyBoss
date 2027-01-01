@@ -1,4 +1,4 @@
-# BobbyBoss 1.1.0. Invalid values are reported in the console and replaced by defaults.
+# BobbyBoss 1.2.0. Invalid values are reported in the console and replaced by defaults.
 # /bobby admin (Reload config) applies changes. A running fight keeps the settings it started with.
 
 # Leave this alone: it lets updates replace outdated balance values (old file is kept as .v1.bak)
