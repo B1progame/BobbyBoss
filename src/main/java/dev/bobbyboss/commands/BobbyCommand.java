@@ -1,6 +1,7 @@
 package dev.bobbyboss.commands;
 
 import dev.bobbyboss.BobbyPlugin;
+import dev.bobbyboss.core.command.CommandCase;
 import dev.bobbyboss.core.progress.ProgressState;
 import java.util.List;
 import java.util.Locale;
@@ -10,18 +11,27 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.ProxiedCommandSender;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 
 /**
  * Two commands for players: /bobby (the chest menu) and /bobby admin (the operator menu). The console
  * has no inventory, so it keeps a few text actions.
  */
-public final class BobbyCommand implements TabExecutor {
+public final class BobbyCommand implements TabExecutor, Listener {
     private static final List<String> CONSOLE = List.of("reload", "setkills", "reset", "despawn", "givearmor", "debug");
 
     private final BobbyPlugin plugin;
 
     public BobbyCommand(BobbyPlugin plugin) {
         this.plugin = plugin;
+    }
+
+    @EventHandler
+    public void onTyped(PlayerCommandPreprocessEvent event) {
+        String fixed = CommandCase.fix(event.getMessage());
+        if (!fixed.equals(event.getMessage())) event.setMessage(fixed);
     }
 
     @Override

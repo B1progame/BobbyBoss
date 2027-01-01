@@ -1,4 +1,4 @@
-# BobbyBoss 1.0.0 - The Ten-Thousandth Clone
+# BobbyBoss 1.0.1 - The Ten-Thousandth Clone
 
 A Paper raid boss. Java players need no mods and no resource pack. Bedrock players join through Geyser with the
 add-on in this repository; see [docs/BEDROCK.md](docs/BEDROCK.md). The Bedrock visuals have not been confirmed on
@@ -15,7 +15,7 @@ German and English, chosen per player.
 Paper **26.3** and **Java 25**. No other version is supported or verified.
 
 ## Install
-1. Put `BobbyBoss-1.0.0.jar` in `plugins/`.
+1. Put `BobbyBoss-1.0.1.jar` in `plugins/`.
 2. Start the server. `config.yml` and `lang/` are created in `plugins/BobbyBoss/`.
 3. Optional: stand in an open, flat area, open `/bobby admin` and click **Set arena here**.
 

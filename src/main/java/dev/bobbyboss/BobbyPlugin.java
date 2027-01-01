@@ -84,6 +84,7 @@ public final class BobbyPlugin extends JavaPlugin {
         BobbyCommand handler = new BobbyCommand(this);
         command.setExecutor(handler);
         command.setTabCompleter(handler);
+        pm.registerEvents(handler, this);
 
         bosses.sweep();
         protection.scanLoaded();

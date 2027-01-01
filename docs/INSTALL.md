@@ -11,7 +11,7 @@
 
 ### A. Java players only
 1. Stop the server and **make a backup**.
-2. Upload `plugins/BobbyBoss-1.0.0.jar` from the zip into the server's `plugins/` folder.
+2. Upload `plugins/BobbyBoss-1.0.1.jar` from the zip into the server's `plugins/` folder.
 3. Start the server. `plugins/BobbyBoss/` appears with `config.yml` and `lang/`.
 4. Join, make yourself operator (`op YourName` in the console).
 5. Stand in an open, flat, outdoor area and type `/bobby admin`. Click **Set arena here**, then
@@ -104,7 +104,7 @@ in `plugins/BobbyBoss/config.yml` and click **Reload config** (Bedrock players t
 
 ### A. Nur Java-Spieler
 1. Server stoppen und **Backup machen**.
-2. `plugins/BobbyBoss-1.0.0.jar` aus der ZIP in den Ordner `plugins/` hochladen.
+2. `plugins/BobbyBoss-1.0.1.jar` aus der ZIP in den Ordner `plugins/` hochladen.
 3. Server starten. `plugins/BobbyBoss/` mit `config.yml` und `lang/` wird angelegt.
 4. Beitreten und dich zum Operator machen (`op DeinName` in der Konsole).
 5. Auf einer offenen, flachen Fläche im Freien `/bobby admin` eingeben, **Arena hier setzen**, dann
