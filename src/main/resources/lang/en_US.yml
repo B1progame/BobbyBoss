@@ -304,6 +304,9 @@ cmd:
   armor-given: "<green>Armor given to {0}."
   inventory-full: "<red>That inventory is full."
 advancement:
+  root:
+    title: "Bobby, the Original"
+    description: "Everything there is to earn in Bobby's legend"
   fought:
     title: "Against the Original"
     description: "You fought in the battle that brought Bobby down"

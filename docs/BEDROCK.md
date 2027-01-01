@@ -55,7 +55,7 @@ add ViaVersion (<https://github.com/ViaVersion/ViaVersion/releases>, not downloa
 plugins/
   Geyser-Spigot.jar
   floodgate-spigot.jar
-  BobbyBoss-1.0.2.jar
+  BobbyBoss-1.0.3.jar
   Geyser-Spigot/
     config.yml
     packs/

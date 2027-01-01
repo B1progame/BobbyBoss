@@ -16,12 +16,17 @@ import org.bukkit.advancement.Advancement;
 import org.bukkit.entity.Player;
 
 /**
- * Two vanilla advancements, registered at runtime. A vanilla client cannot translate server keys, so
+ * Vanilla advancements, registered at runtime. A vanilla client cannot translate server keys, so
  * there is one copy per language and each player is given the one for theirs.
  */
 public final class Advancements {
     public static final String FOUGHT = "fought";
     public static final String SLAYER = "slayer";
+    /**
+     * Everyone gets this one silently. Vanilla hides an advancement until a close ancestor is done, so all
+     * others hang directly below it: that way the whole list can be seen from the start.
+     */
+    private static final String ROOT = "root";
 
     private final BobbyPlugin plugin;
 
@@ -33,6 +38,7 @@ public final class Advancements {
 
     public void register() {
         for (Language language : Language.values()) {
+            load(language, ROOT);
             load(language, FOUGHT);
             load(language, SLAYER);
             for (long n : plugin.settings().killAdvancements) load(language, KILLS + n);
@@ -43,7 +49,11 @@ public final class Advancements {
     public void kills(Player p) {
         long mine = plugin.store().state().lifetime.getOrDefault(p.getUniqueId(), 0L);
         Language language = plugin.lang().language(p);
-        for (long n : plugin.settings().killAdvancements) { // ascending: parents first
+        Advancement root = load(language, ROOT);
+        if (root != null && !p.getAdvancementProgress(root).isDone()) {
+            p.getAdvancementProgress(root).awardCriteria("done");
+        }
+        for (long n : plugin.settings().killAdvancements) {
             if (n > mine) break;
             String id = KILLS + n;
             if (has(p, id)) continue;
@@ -61,12 +71,12 @@ public final class Advancements {
         NamespacedKey key = key(language, id);
         Advancement existing = Bukkit.getAdvancement(key);
         if (existing != null) return existing;
+        boolean root = id.equals(ROOT);
         boolean slayer = id.equals(SLAYER);
         boolean kills = id.startsWith(KILLS);
         long n = kills ? Long.parseLong(id.substring(KILLS.length())) : 0;
         boolean half = kills && n == plugin.settings().requiredKills / 2;
-        List<Long> tiers = plugin.settings().killAdvancements;
-        String icon = slayer ? "golden_horse_armor" : !kills ? "saddle" : half ? "golden_apple"
+        String icon = root ? "hay_block" : slayer ? "golden_horse_armor" : !kills ? "saddle" : half ? "golden_apple"
                 : n <= 1 ? "wheat" : n < 1000 ? "lead" : n < 2500 ? "iron_horse_armor" : "diamond_horse_armor";
         Map<String, Object> display = new LinkedHashMap<>();
         display.put("icon", Map.of("id", "minecraft:" + icon));
@@ -79,12 +89,10 @@ public final class Advancements {
             display.put("description", text(language, id + ".description", 0));
         }
         display.put("frame", slayer || half ? "challenge" : kills ? "task" : "goal");
-        display.put("show_toast", true);
-        display.put("announce_to_chat", true);
+        display.put("show_toast", !root);
+        display.put("announce_to_chat", !root);
         Map<String, Object> json = new LinkedHashMap<>();
-        int tier = kills ? tiers.indexOf(n) : -1;
-        String parent = slayer ? FOUGHT : tier > 0 ? KILLS + tiers.get(tier - 1) : null;
-        if (parent != null && load(language, parent) != null) json.put("parent", key(language, parent).toString());
+        if (!root && load(language, ROOT) != null) json.put("parent", key(language, ROOT).toString());
         else display.put("background", "minecraft:gui/advancements/backgrounds/husbandry");
         json.put("display", display);
         json.put("criteria", Map.of("done", Map.of("trigger", "minecraft:impossible")));
