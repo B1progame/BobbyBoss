@@ -51,6 +51,14 @@ public final class RewardDrops implements Listener {
     private static final double HOVER = 2.2;
     private static final Color GOLD = Color.fromRGB(255, 200, 40);
     private static final Color PALE = Color.fromRGB(255, 240, 170);
+    private static final Color VIOLET = Color.fromRGB(170, 70, 255);
+    private static final Color AQUA = Color.fromRGB(90, 220, 255);
+    private static final Material[] RUNES = {Material.GOLD_BLOCK, Material.CRYING_OBSIDIAN, Material.SEA_LANTERN,
+            Material.GILDED_BLACKSTONE};
+    private static final Material[] SHARDS = {Material.RAW_GOLD_BLOCK, Material.SEA_LANTERN, Material.SHROOMLIGHT,
+            Material.PURPUR_BLOCK};
+    private static final Material[] BURSTING = {Material.GOLD_BLOCK, Material.CRYING_OBSIDIAN, Material.SEA_LANTERN,
+            Material.PURPUR_BLOCK, Material.SHROOMLIGHT, Material.BLACK_CONCRETE};
 
     private final BobbyPlugin plugin;
     private final Vfx vfx;
@@ -86,7 +94,8 @@ public final class RewardDrops implements Listener {
 
     /** Called for a drop made just now: the reveal waits for the boss to finish collapsing. */
     public void announce(Drop drop, int delay) {
-        shows.put(drop.item, new Show(drop, -delay));
+        Show old = shows.put(drop.item, new Show(drop, -delay));
+        if (old != null) old.remove();
     }
 
     public void tick() {
@@ -184,7 +193,7 @@ public final class RewardDrops implements Listener {
     private void ring(List<Prop> into, Location base, int parts, double from, double to, int life) {
         for (int i = 0; i < parts; i++) {
             double a = i * Math.PI * 2 / parts;
-            into.add(new Prop(plugin.tags(), base, Material.GOLD_BLOCK, life, t -> {
+            into.add(new Prop(plugin.tags(), base, RUNES[i % 4], life, t -> {
                 double r = from + (to - from) * ease(t / (double) life);
                 double fade = ease((life - t) / 10.0);
                 return Prop.box(Math.cos(a) * r, .05, Math.sin(a) * r, .35 * fade, .6 * fade,
@@ -223,6 +232,8 @@ public final class RewardDrops implements Listener {
         /** Short effects of the reveal, and the pieces that stay while the armour waits. */
         private final List<Prop> moments = new ArrayList<>();
         private final List<Prop> staying = new ArrayList<>();
+        private boolean carved;
+        private boolean resting;
 
         Show(Drop drop, int age) {
             this.drop = drop;
@@ -258,7 +269,11 @@ public final class RewardDrops implements Listener {
                 prop.tick();
                 prop.tick();
             });
-            if (t == 0) altar();
+            if (t == 0) {
+                resting = false;
+                obelisks();
+                altar();
+            }
             if (t == HUSH) core();
             if (t == BORN) orbits();
             if (t < HUSH) {
@@ -303,7 +318,7 @@ public final class RewardDrops implements Listener {
         private void altar() {
             for (int i = 0; i < 16; i++) {
                 double a = i * Math.PI / 8;
-                moment(i % 2 == 0 ? Material.GOLD_BLOCK : Material.BLACK_CONCRETE, BURST, t -> {
+                moment(RUNES[i % 4], BURST, t -> {
                     double r = 5 - 3.2 * ease(t / (double) BURST);
                     double turn = a + t * .03 + t * t * .0002;
                     double grow = ease(t / 10.0) * ease((BURST - t) / 10.0);
@@ -312,7 +327,7 @@ public final class RewardDrops implements Listener {
             }
             for (int i = 0; i < 14; i++) {
                 int n = i;
-                moment(Material.RAW_GOLD_BLOCK, HUSH + 8, t -> {
+                moment(SHARDS[n % 4], HUSH + 8, t -> {
                     double f = ease((t - n) / (double) HUSH);
                     double a = n * 2.4 + t * .1;
                     double r = 4.5 * (1 - f);
@@ -325,13 +340,15 @@ public final class RewardDrops implements Listener {
 
         /** A beating cube in a glass shell where the armour will be born. */
         private void core() {
-            for (int k = 0; k < 2; k++) {
-                boolean shell = k == 1;
+            Material[] layers = {Material.SHROOMLIGHT, Material.PURPLE_STAINED_GLASS, Material.LIGHT_BLUE_STAINED_GLASS};
+            for (int k = 0; k < 3; k++) {
+                int layer = k;
                 int life = BORN - HUSH + 8;
-                moment(shell ? Material.YELLOW_STAINED_GLASS : Material.GOLD_BLOCK, life, t -> {
-                    double size = (shell ? 1.1 : .6) * ease(t / 14.0) * ease((life - t) / 6.0)
-                            * (1 + .15 * Math.sin(t * .8));
-                    return Prop.box(0, .8 - size / 2, 0, size, size, size, t * (shell ? -.2 : .3), t * .17);
+                moment(layers[k], life, t -> {
+                    double size = (.55 + layer * .4) * ease(t / 14.0) * ease((life - t) / 6.0)
+                            * (1 + .15 * Math.sin(t * .8 + layer));
+                    return Prop.box(0, .8 - size / 2, 0, size, size, size, t * (layer == 1 ? -.2 : .3),
+                            t * .17 + layer);
                 });
             }
             vfx.sound(base, Sound.BLOCK_END_PORTAL_FRAME_FILL, 2f, .6f);
@@ -344,11 +361,12 @@ public final class RewardDrops implements Listener {
                 int axis = ring;
                 for (int i = 0; i < 10; i++) {
                     double a = i * Math.PI / 5;
-                    moment(ring == 1 ? Material.SEA_LANTERN : Material.GOLD_BLOCK, life, t -> {
+                    moment(ring == 0 ? Material.GOLD_BLOCK : ring == 1 ? Material.SEA_LANTERN
+                            : Material.CRYING_OBSIDIAN, life, t -> {
                         double turn = a + t * (.14 + axis * .05) * (axis == 1 ? -1 : 1);
                         double rise = ease(t / (double) life);
                         double r = (2.4 - 1.1 * rise) * ease(t / 8.0);
-                        double size = .16 * ease((life - t) / 6.0);
+                        double size = .22 * ease((life - t) / 6.0);
                         Vector3f v = new Vector3f((float) (Math.cos(turn) * r), 0, (float) (Math.sin(turn) * r));
                         v.rotateZ((float) (axis == 0 ? .35 : axis == 1 ? 1.15 : -1.15)).rotateY(axis * 1.1f);
                         return Prop.box(v.x, .8 + (HOVER - .8) * rise + v.y, v.z, size, size, size, turn * 2, .7);
@@ -358,12 +376,46 @@ public final class RewardDrops implements Listener {
         }
 
         /** What keeps moving for as long as the armour lies there. */
+        /** Four small carved pillars of light round the reward, each with a crystal floating over it. */
+        private void obelisks() {
+            if (carved) return;
+            carved = true;
+            for (int i = 0; i < 4; i++) {
+                double a = Math.PI / 4 + i * Math.PI / 2;
+                double x = Math.cos(a) * 3.9;
+                double z = Math.sin(a) * 3.9;
+                Material jewel = i % 2 == 0 ? Material.PURPLE_STAINED_GLASS : Material.LIGHT_BLUE_STAINED_GLASS;
+                part(x, z, a, Material.DEEPSLATE, 0, 1.3, .25);
+                part(x, z, a, Material.GILDED_BLACKSTONE, .25, 1, .25);
+                part(x, z, a, Material.BLACKSTONE, .5, .55, .9);
+                part(x, z, a, Material.GOLD_BLOCK, 1.4, .8, .18);
+                part(x, z, a, Material.CRYING_OBSIDIAN, 1.58, .45, .6);
+                part(x, z, a, Material.GOLD_BLOCK, 2.18, .85, .2);
+                part(x, z, a, Material.SHROOMLIGHT, 2.38, .4, .25);
+                for (int k = 0; k < 2; k++) {
+                    boolean shell = k == 1;
+                    staying.add(Prop.plain(plugin.tags(), base, shell ? jewel : Material.SEA_LANTERN,
+                            Integer.MAX_VALUE, t -> {
+                        double size = (shell ? .6 : .3) * ease((t - 24) / 14.0);
+                        double y = 3.25 + Math.sin(t * .09 + a) * .18 - size / 2;
+                        return Prop.box(x, y, z, size, size, size, t * (shell ? -.08 : .12), .8);
+                    }));
+                }
+            }
+        }
+
+        private void part(double x, double z, double yaw, Material material, double bottom, double width,
+                          double height) {
+            staying.add(Prop.plain(plugin.tags(), base, material, Integer.MAX_VALUE,
+                    t -> Prop.box(x, bottom - 3 * (1 - ease(t / 30.0)), z, width, height, width, -yaw, 0)));
+        }
+
         private void stay() {
             // a bright core inside the glass pillar, and collars of three kinds climbing it
             staying.add(new Prop(plugin.tags(), base, Material.SEA_LANTERN, Integer.MAX_VALUE,
                     t -> Prop.box(0, 3.6, 0, .16, 24, .16, 0, 0)));
             Material[] collars = {Material.GOLD_BLOCK, Material.SHROOMLIGHT, Material.RAW_GOLD_BLOCK,
-                    Material.GILDED_BLACKSTONE};
+                    Material.CRYING_OBSIDIAN};
             for (int c = 0; c < 8; c++) {
                 int n = c;
                 staying.add(Prop.plain(plugin.tags(), base, collars[c % 4], Integer.MAX_VALUE, t -> {
@@ -386,7 +438,7 @@ public final class RewardDrops implements Listener {
             }
             for (int i = 0; i < 12; i++) {
                 double a = i * Math.PI / 6;
-                staying.add(new Prop(plugin.tags(), base, i % 2 == 0 ? Material.GOLD_BLOCK : Material.BLACK_CONCRETE,
+                staying.add(new Prop(plugin.tags(), base, RUNES[i % 4],
                         Integer.MAX_VALUE, t -> {
                     double turn = a + t * .012;
                     double grow = ease(t / 16.0);
@@ -396,7 +448,7 @@ public final class RewardDrops implements Listener {
             }
             for (int i = 0; i < 10; i++) {
                 double a = i * Math.PI / 5;
-                staying.add(new Prop(plugin.tags(), base, i % 2 == 0 ? Material.SEA_LANTERN : Material.GOLD_BLOCK,
+                staying.add(new Prop(plugin.tags(), base, SHARDS[i % 4],
                         Integer.MAX_VALUE, t -> {
                     double turn = a - t * .06;
                     double size = .15 * ease(t / 16.0);
@@ -462,7 +514,7 @@ public final class RewardDrops implements Listener {
                 double a = i * Math.PI / 18;
                 double v = .16 + (i % 4) * .05;
                 double vy = .18 + (i % 3) * .1;
-                moment(i % 3 == 0 ? Material.BLACK_CONCRETE : Material.GOLD_BLOCK, 36, t -> {
+                moment(BURSTING[i % BURSTING.length], 36, t -> {
                     double size = .26 * ease((36 - t) / 14.0);
                     return Prop.box(Math.cos(a) * v * t, Math.max(0, HOVER + vy * t - .02 * t * t),
                             Math.sin(a) * v * t, size, size, size, t * .3, t * .25);
@@ -483,7 +535,9 @@ public final class RewardDrops implements Listener {
             }
             // light shafts turning around the armour while it is fresh
             if (t < SETTLED) {
-                while (shafts.size() < 6) shafts.add(block(mid, Material.YELLOW_STAINED_GLASS));
+                Material[] light = {Material.YELLOW_STAINED_GLASS, Material.PURPLE_STAINED_GLASS,
+                        Material.LIGHT_BLUE_STAINED_GLASS};
+                while (shafts.size() < 6) shafts.add(block(mid, light[shafts.size() % 3]));
                 float length = (float) Math.min(3.5, .5 + since * .15);
                 for (int i = 0; i < shafts.size(); i++) {
                     Quaternionf turn = new Quaternionf().rotationY((float) (i * Math.PI / 3 + t * .04))
@@ -496,10 +550,10 @@ public final class RewardDrops implements Listener {
                 shafts.clear();
             }
             // a tall soft pillar that can be found from far away
-            if (pillar == null) pillar = block(base, Material.YELLOW_STAINED_GLASS);
+            if (pillar == null) pillar = block(base, Material.PURPLE_STAINED_GLASS);
             shape(pillar, new Vector3f(-.24f, 3.6f, -.24f), new Quaternionf(), new Vector3f(.48f, 24, .48f));
             // four little horseshoes circling
-            while (shoes.size() < 12) shoes.add(block(mid, Material.GOLD_BLOCK));
+            while (shoes.size() < 12) shoes.add(block(mid, shoes.size() % 3 == 2 ? Material.SEA_LANTERN : Material.GOLD_BLOCK));
             for (int i = 0; i < shoes.size(); i++) {
                 int shoe = i / 3;
                 int part = i % 3;
@@ -520,7 +574,7 @@ public final class RewardDrops implements Listener {
                     double h = ((t * .02 + i * .5) % 1.0);
                     double a = s * (t * .12 + h * 5) + i * Math.PI;
                     double r = 1.1 - h * .5;
-                    vfx.cloud(dust(s < 0 ? GOLD : PALE, 1.2f), base.clone().add(Math.cos(a) * r, .2 + h * 3.4,
+                    vfx.cloud(dust(s < 0 ? (i == 0 ? GOLD : VIOLET) : (i == 0 ? PALE : AQUA), 1.3f), base.clone().add(Math.cos(a) * r, .2 + h * 3.4,
                             Math.sin(a) * r), 1, 0);
                 }
             }
@@ -531,7 +585,11 @@ public final class RewardDrops implements Listener {
                 }
             }
             if (t % 100 == 0) vfx.sound(base, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.5f, .8f);
-            if (staying.isEmpty()) stay();
+            if (!resting) {
+                resting = true;
+                obelisks();
+                stay();
+            }
             if (t % 60 == 0) {
                 for (int i = 0; i < 24; i++) {
                     double a = i * Math.PI / 12;
@@ -627,6 +685,8 @@ public final class RewardDrops implements Listener {
             moments.clear();
             staying.forEach(Prop::remove);
             staying.clear();
+            carved = false;
+            resting = false;
             List<Entity> all = new ArrayList<>(shoes);
             all.addAll(shafts);
             all.addAll(names.values());

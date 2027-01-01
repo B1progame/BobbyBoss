@@ -43,6 +43,13 @@ final class Zone implements Effect {
         return Math.hypot(a.getX() - b.getX(), a.getZ() - b.getZ());
     }
 
+    private void column(Material material, double width, double bottom, double height) {
+        field.effect(Prop.plain(field.tags(), at, material, 16, t -> {
+            double rise = Math.min(1, t / 3.0) * Math.min(1, (16 - t) / 4.0);
+            return Prop.box(0, bottom * rise - .05, 0, width, height * rise, width, .6, 0);
+        }));
+    }
+
     @Override
     public boolean tick() {
         Vfx vfx = field.vfx();
@@ -58,8 +65,12 @@ final class Zone implements Effect {
                     (int) Math.min(60, outer * 8), outer * .5);
             if (eruption != null) {
                 double w = Math.min(1.6, outer * .8);
-                field.effect(new Prop(field.tags(), at, eruption, 14, t ->
-                        Prop.box(0, -3 + Math.min(3, t), 0, w, 3, w, .6, 0)));
+                // a carved column, not one bare block: foot, shaft, gold collar, neck and glowing tip
+                column(Material.BLACKSTONE, w * 1.35, 0, .45);
+                column(eruption, w, .45, 1.6);
+                column(Material.GOLD_BLOCK, w * 1.25, 2.05, .25);
+                column(Material.GILDED_BLACKSTONE, w * .75, 2.3, .6);
+                column(Material.SHROOMLIGHT, w * .45, 2.9, .5);
             }
             for (Player p : field.targets()) {
                 Location l = p.getLocation();

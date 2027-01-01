@@ -25,7 +25,7 @@ public final class Review {
     private static final Map<String, Integer> BLOCKS = Map.ofEntries(Map.entry("BROWN_WOOL", 0x724829),
             Map.entry("BROWN_TERRACOTTA", 0x4D3324), Map.entry("DARK_OAK_PLANKS", 0x432B14), Map.entry("BROWN_CONCRETE", 0x603C20),
             Map.entry("BLACK_TERRACOTTA", 0x251710), Map.entry("BLACK_WOOL", 0x15161A), Map.entry("BLACK_CONCRETE", 0x080A0F),
-            Map.entry("GOLD_BLOCK", 0xF6D03D), Map.entry("BLACKSTONE", 0x2E2A31), Map.entry("CRYING_OBSIDIAN", 0x3B1670), Map.entry("GILDED_BLACKSTONE", 0x6B5426), Map.entry("RAW_GOLD_BLOCK", 0xDDA92E), Map.entry("YELLOW_WOOL", 0xF9C628),
+            Map.entry("GOLD_BLOCK", 0xF6D03D), Map.entry("OBSIDIAN", 0x15101F), Map.entry("PACKED_ICE", 0x8DB4F0), Map.entry("SMOOTH_STONE", 0x9E9E9E), Map.entry("MOSS_BLOCK", 0x5E8F2E), Map.entry("PURPUR_BLOCK", 0xA97BA9), Map.entry("BLACKSTONE", 0x2E2A31), Map.entry("CRYING_OBSIDIAN", 0x3B1670), Map.entry("GILDED_BLACKSTONE", 0x6B5426), Map.entry("RAW_GOLD_BLOCK", 0xDDA92E), Map.entry("YELLOW_WOOL", 0xF9C628),
             Map.entry("SPRUCE_PLANKS", 0x735531), Map.entry("LIGHT_GRAY_CONCRETE", 0x7D7D73), Map.entry("WHITE_CONCRETE", 0xCFD5D6),
             Map.entry("PURPLE_CONCRETE", 0x64209C), Map.entry("NETHERITE_BLOCK", 0x423D3F), Map.entry("SEA_LANTERN", 0xACC7BE),
             Map.entry("MAGMA_BLOCK", 0xB0471F), Map.entry("SHROOMLIGHT", 0xF29A48), Map.entry("REDSTONE_BLOCK", 0xAF1805),

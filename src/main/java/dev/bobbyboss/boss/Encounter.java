@@ -883,29 +883,7 @@ public final class Encounter implements Battlefield {
         Signature look = Signature.of(type);
         f.flourish(look, speed);
         effect(new Flair(vfx, look, f::position, f::yaw, f.scale, (int) (look.hit() / speed),
-                at -> spikes(at, look.colour(), f.scale)));
-    }
-
-    /** A ring of spikes in the attack's own colour bursts out of the ground as it lands. */
-    private void spikes(Location at, int rgb, double scale) {
-        int red = rgb >> 16 & 255, green = rgb >> 8 & 255, blue = rgb & 255;
-        Material stone = Math.max(red, Math.max(green, blue)) < 90 ? Material.BLACKSTONE
-                : red > 200 && green > 200 && blue > 200 ? Material.SEA_LANTERN
-                : blue > red && blue > green ? (red > 100 ? Material.PURPUR_BLOCK : Material.PACKED_ICE)
-                : green > red ? Material.MOSS_BLOCK
-                : green > 160 ? Material.GOLD_BLOCK
-                : green > 80 ? Material.SHROOMLIGHT : Material.MAGMA_BLOCK;
-        int life = 16;
-        for (int i = 0; i < 7; i++) {
-            double a = i * Math.PI * 2 / 7 + scale;
-            double r = (1.9 + (i % 2) * .7) * scale;
-            double height = (1.1 + (i % 3) * .45) * scale;
-            effect(new dev.bobbyboss.vfx.Prop(tags(), at, stone, life, t -> {
-                double up = Math.min(1, t / 4.0) * Math.min(1, (life - t) / 5.0);
-                return dev.bobbyboss.vfx.Prop.box(Math.cos(a) * r, -.15, Math.sin(a) * r, .34 * scale * up,
-                        height * up, .34 * scale * up, -a, 0);
-            }));
-        }
+                at -> dev.bobbyboss.vfx.Burst.spawn(this::effect, tags(), at, look, f.yaw(), f.scale)));
     }
 
     private void startSummon() {
