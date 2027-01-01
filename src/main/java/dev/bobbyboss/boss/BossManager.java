@@ -178,7 +178,7 @@ public final class BossManager {
         if (encounter == ended) encounter = null;
         ProgressState state = plugin.store().state();
         if (outcome == Encounter.Outcome.DEFEATED) {
-            if (!disabling && plugin.settings().combatTexts) { // no tasks may be scheduled while the plugin is disabling
+            if (!disabling) { // always said, whatever combat-texts is; no tasks may be scheduled while the plugin is disabling
                 Bukkit.getScheduler().runTaskLater(plugin, () -> audience.stream().filter(Player::isOnline)
                         .forEach(p -> plugin.lang().send(p, "chat.final-question")), 60);
             }
