@@ -22,7 +22,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
@@ -33,7 +32,7 @@ public final class AdminMenu implements Listener {
 
     private enum Screen { MAIN, KILLS, RESET, ATTACKS, ANIMATIONS, MODELS, ARMOUR }
 
-    private static final class Holder implements InventoryHolder {
+    private static final class Holder implements Chrome.Framed {
         private Inventory inventory;
         private Screen screen;
         private int page;
@@ -80,7 +79,9 @@ public final class AdminMenu implements Listener {
             case ARMOUR -> armour(h, p);
         }
         if (screen != Screen.MAIN) button(h, p, 49, Material.ARROW, "back", q -> show(q, Screen.MAIN, 0));
+        Chrome.paint(h.inventory);
         p.openInventory(h.inventory);
+        Chrome.opened(p);
     }
 
     private void main(Holder h, Player p) {
@@ -249,6 +250,7 @@ public final class AdminMenu implements Listener {
         meta.lore(new ArrayList<>(lore));
         meta.addItemFlags(org.bukkit.inventory.ItemFlag.values());
         stack.setItemMeta(meta);
+        Chrome.plain(stack);
         return stack;
     }
 
@@ -267,6 +269,7 @@ public final class AdminMenu implements Listener {
                 plugin.lang().send(p, "cmd.no-permission");
                 return;
             }
+            Chrome.clicked(p);
             action.accept(p);
         });
     }

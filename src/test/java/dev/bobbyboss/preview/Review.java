@@ -121,6 +121,7 @@ public final class Review {
         List<Dot> first = frames.size() > 1 ? frames.get(0).dots : List.of();
         for (Dot d : first) performer.add(d.x, 0, d.z);
         if (!first.isEmpty()) performer.div(first.size());
+        if (name.equals("ritual")) return ritual(frames);
         BufferedImage[] tiles = {
                 tile(frames, 4, performer, 9, 55, 12, "start"),
                 tile(frames, impact / 2, performer, 9, 55, 12, "wind-up"),
@@ -137,6 +138,18 @@ public final class Review {
         g.drawString(name, 6, SIZE - 8);
         g.dispose();
         return row;
+    }
+
+    /** The spawn ritual as a film strip, two rows of five. */
+    private static BufferedImage ritual(List<Frame> frames) {
+        int[] ticks = {30, 55, 90, 125, 160, 188, 196, 214, 228, 250};
+        BufferedImage sheet = new BufferedImage(SIZE * 5, SIZE * 2, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = sheet.createGraphics();
+        for (int i = 0; i < ticks.length; i++) {
+            g.drawImage(tile(frames, ticks[i], new Vector3f(0, 2, 0), 27, 30, 20, "ritual"), i % 5 * SIZE, i / 5 * SIZE, null);
+        }
+        g.dispose();
+        return sheet;
     }
 
     private static BufferedImage tile(List<Frame> frames, int t, Vector3f centre, float blocks, double yaw, double pitch,

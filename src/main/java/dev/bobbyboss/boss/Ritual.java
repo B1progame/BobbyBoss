@@ -43,6 +43,13 @@ final class Ritual {
             if (t > 60) vfx.spiral(centre, CIRCLE * .6, 1.5, t, Vfx.ORANGE);
         }
         if (t == 40) pillars();
+        if (t == 20) diamonds();
+        if (t >= 80 && t <= 98 && (t - 80) % 6 == 0) crown((t - 80) / 6);
+        if (t == 60) {
+            core();
+            helix();
+        }
+        if (t == 150) halo();
         if (t == 70) summonSpirits();
         orbit(t);
         if (t > 90 && t < 190 && t % 2 == 0) beams(t);
@@ -60,7 +67,10 @@ final class Ritual {
             }
         }
         if (t == 150) vfx.sound(centre, Sound.ENTITY_WARDEN_EMERGE, 4f, .6f);
-        if (t == 190) dissolve();
+        if (t == 190) {
+            dissolve();
+            burst(core(190), 36, .42, .55);
+        }
         if (t == 212) {
             boss.place(centre);
             boss.play(Clip.SLAM);
@@ -74,7 +84,127 @@ final class Ritual {
             vfx.particle(Particle.TOTEM_OF_UNDYING, centre.clone().add(0, 3, 0), 200, 3, .7);
             vfx.cloud(Vfx.GOLD, centre.clone().add(0, 1, 0), 150, 4);
             Waves.spawn(field, boss, centre, 14, 0, 0, 1.4);
+            shockRing();
+            burst(centre.clone().add(0, 1, 0), 30, .3, .9);
+            for (int i = 0; i < 6; i++) centre.getWorld().strikeLightningEffect(around(i * Math.PI / 3, CIRCLE, 0));
         }
+    }
+
+    /** A second ring of floating, tumbling pieces that turns against the first and rises. */
+    private void diamonds() {
+        for (int i = 0; i < 12; i++) {
+            double a = i * Math.PI / 6;
+            field.effect(new Prop(field.tags(), centre, i % 2 == 0 ? Material.RAW_GOLD_BLOCK : Material.SHROOMLIGHT,
+                    170, t -> {
+                double turn = a - t * .035;
+                double size = .55 * ease(t / 20.0) * ease((170 - t) / 20.0);
+                double y = .3 + 1.4 * ease(t / 120.0) + Math.sin(t * .12 + a * 2) * .25;
+                return Prop.box(Math.cos(turn) * CIRCLE * .6, y, Math.sin(turn) * CIRCLE * .6, size, size, size,
+                        t * .09, .78);
+            }));
+        }
+    }
+
+    /** A golden cube lands above each pillar, with a flash. */
+    private void crown(int i) {
+        double a = Math.PI / 4 + i * Math.PI / 2;
+        Location top = around(a, CIRCLE, 6.6);
+        field.effect(new Prop(field.tags(), centre, Material.GOLD_BLOCK, 132, t -> {
+            double size = 1.1 * ease(t / 10.0) * ease((132 - t) / 12.0);
+            double y = 7.2 + Math.sin(t * .1 + i) * .3;
+            return Prop.box(Math.cos(a) * CIRCLE, y, Math.sin(a) * CIRCLE, size, size, size, t * .11, .8);
+        }));
+        centre.getWorld().strikeLightningEffect(top);
+        field.vfx().particle(Particle.END_ROD, top.clone().add(0, 1, 0), 30, .5, .12);
+    }
+
+    private Location core(int t) {
+        return centre.clone().add(0, 2 + Math.max(0, t - 90) / 40.0, 0);
+    }
+
+    /** The heart the beams feed: it grows, turns ever faster and beats, then bursts. */
+    private void core() {
+        int life = 130;
+        for (int k = 0; k < 2; k++) {
+            boolean outer = k == 1;
+            field.effect(new Prop(field.tags(), centre, outer ? Material.YELLOW_STAINED_GLASS : Material.GOLD_BLOCK,
+                    life, t -> {
+                double grow = ease(t / 100.0);
+                double size = (.2 + 1.4 * grow) * (1 + .12 * Math.sin(t * .35)) * (outer ? 1.6 : 1);
+                double spin = t * t * .0011 * (outer ? -1 : 1);
+                double y = core(t + 60).getY() - centre.getY();
+                return Prop.box(0, y - size / 2, 0, size, size, size, spin, spin * .6);
+            }));
+        }
+    }
+
+    /** Sixteen sparks of gold spiralling up into the heart. */
+    private void helix() {
+        for (int i = 0; i < 16; i++) {
+            int n = i;
+            field.effect(new Prop(field.tags(), centre, Material.GOLD_BLOCK, 128, t -> {
+                double p = ((t + n * 5) % 50) / 50.0;
+                double a = n * Math.PI / 4 + p * 5 + t * .02;
+                double r = CIRCLE * .55 * (1 - p) + .4;
+                double y = (core(t + 60).getY() - centre.getY()) * p;
+                double size = .34 * ease(p * 5) * ease((1 - p) * 5) * ease(t / 12.0);
+                return Prop.box(Math.cos(a) * r, y, Math.sin(a) * r, size, size, size, a * 2, .7);
+            }));
+        }
+    }
+
+    /** A turning crown of light that rises out of the ground with him. */
+    private void halo() {
+        for (int i = 0; i < 16; i++) {
+            double a = i * Math.PI / 8;
+            boolean gold = i % 2 == 0;
+            field.effect(new Prop(field.tags(), centre, gold ? Material.GOLD_BLOCK : Material.SEA_LANTERN,
+                    90, t -> {
+                double turn = a + t * .07;
+                double up = ease(t / 70.0);
+                double r = 4.5 - 2 * up;
+                double size = ease(t / 10.0) * ease((90 - t) / 14.0);
+                return Prop.box(Math.cos(turn) * r, .2 + 4.6 * up, Math.sin(turn) * r, .3 * size,
+                        (gold ? 1.1 : .5) * size, .3 * size, -turn, 0);
+            }));
+        }
+    }
+
+    /** Shards thrown out on arcs, shrinking as they fall. */
+    private void burst(Location from, int count, double speed, double lift) {
+        Material[] kinds = {Material.GOLD_BLOCK, Material.RAW_GOLD_BLOCK, Material.BLACK_CONCRETE};
+        double height = from.getY() - centre.getY();
+        for (int i = 0; i < count; i++) {
+            double a = i * Math.PI * 2 / count;
+            double v = speed * (.7 + (i % 5) * .15);
+            double vy = lift * (.5 + (i % 3) * .3);
+            field.effect(new Prop(field.tags(), centre, kinds[i % 3], 36, t -> {
+                double size = (.25 + (a % .3)) * ease((36 - t) / 16.0);
+                return Prop.box(Math.cos(a) * v * t, Math.max(0, height + vy * t - .025 * t * t),
+                        Math.sin(a) * v * t, size, size, size, t * .3, t * .25);
+            }));
+        }
+    }
+
+    /** A ring of gold that races outward along the ground when he lands. */
+    private void shockRing() {
+        int parts = 28;
+        for (int i = 0; i < parts; i++) {
+            double a = i * Math.PI * 2 / parts;
+            field.effect(new Prop(field.tags(), centre, Material.GOLD_BLOCK, 26, t -> {
+                double out = ease(t / 24.0);
+                double r = 1.5 + 13 * out;
+                double fade = ease((26 - t) / 10.0);
+                return Prop.box(Math.cos(a) * r, .05, Math.sin(a) * r, .5 * fade, 1.2 * fade,
+                        r * Math.PI * 2 / parts * .7 * fade, -a, 0);
+            }));
+        }
+    }
+
+    /** 0 to 1, fast at first and settling without overshoot. */
+    private static double ease(double x) {
+        double p = 1 - Math.clamp(x, 0, 1);
+        return 1 - p * p * p;
     }
 
     private Location around(double angle, double radius, double y) {
@@ -106,8 +236,8 @@ final class Ritual {
                 int level = l;
                 double w = l == 3 ? 1.9 : 1.3;
                 field.effect(new Prop(field.tags(), centre, layers[l], TICKS - 40, t -> {
-                    double rise = Math.min(1, t / 40.0);
-                    double sink = t > 210 ? (t - 210) / 30.0 : 0;
+                    double rise = ease(t / 40.0);
+                    double sink = t > 210 ? Math.min(1, (t - 210) / 30.0) : 0;
                     double y = -6 + (6 + level * 1.6) * rise - sink * 8;
                     return Prop.box(x, y, z, w, 1.6, w, -a, 0);
                 }));

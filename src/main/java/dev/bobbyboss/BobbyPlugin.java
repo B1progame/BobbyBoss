@@ -76,6 +76,7 @@ public final class BobbyPlugin extends JavaPlugin {
         pm.registerEvents(protection, this);
         pm.registerEvents(menu, this);
         pm.registerEvents(adminMenu, this);
+        dev.bobbyboss.ui.Menu.animate(this);
         pm.registerEvents(drops, this);
         pm.registerEvents(hud, this);
         pm.registerEvents(rewards, this);

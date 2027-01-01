@@ -14,7 +14,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
@@ -26,7 +25,7 @@ public final class Menu implements Listener {
     private static final int LANGUAGE = 51;
     private static final int[] RANKS = {29, 30, 31, 32, 33, 38, 39, 40, 41, 42};
 
-    private static final class Holder implements InventoryHolder {
+    private static final class Holder implements Chrome.Framed {
         private Inventory inventory;
 
         @Override
@@ -41,11 +40,17 @@ public final class Menu implements Listener {
         this.plugin = plugin;
     }
 
+    /** Starts the moving frame of both menus. */
+    public static void animate(BobbyPlugin plugin) {
+        Chrome.start(plugin);
+    }
+
     public void open(Player p) {
         Holder holder = new Holder();
         holder.inventory = Bukkit.createInventory(holder, 54, plugin.lang().get(p, "gui.title"));
         fill(holder.inventory, p);
         p.openInventory(holder.inventory);
+        Chrome.opened(p);
     }
 
     private void fill(Inventory inv, Player p) {
@@ -58,7 +63,8 @@ public final class Menu implements Listener {
                 lang.label(p, "gui.legend1"), lang.label(p, "gui.legend2"), lang.label(p, "gui.legend3"),
                 lang.label(p, "gui.credits"))));
         inv.setItem(11, item(Material.GOLD_BLOCK, lang.label(p, "gui.progress"),
-                List.of(lang.label(p, "gui.progress-line", state.kills, required))));
+                List.of(lang.label(p, "gui.progress-line", state.kills, required),
+                        Chrome.bar((double) state.kills / required))));
         long mine = state.contributions.getOrDefault(p.getUniqueId(), 0L);
         long rank = 1 + state.contributions.values().stream().filter(v -> v > mine).count();
         inv.setItem(12, item(Material.IRON_SWORD, lang.label(p, "gui.personal"), List.of(
@@ -71,6 +77,7 @@ public final class Menu implements Listener {
                 lang.label(p, "gui.status-" + state.status.name().toLowerCase(Locale.ROOT)))));
         inv.setItem(15, item(Material.GOLDEN_HORSE_ARMOR, lang.label(p, "gui.reward"),
                 List.of(lang.label(p, "gui.reward1"), lang.label(p, "gui.reward2"))));
+        for (int slot : new int[] {4, 14, 15}) Chrome.glow(inv.getItem(slot));
         var top = state.top(RANKS.length);
         for (int i = 0; i < top.size(); i++) {
             ItemStack head = item(Material.PLAYER_HEAD,
@@ -89,14 +96,17 @@ public final class Menu implements Listener {
         String preference = state.languages.getOrDefault(p.getUniqueId(), "auto");
         inv.setItem(LANGUAGE, item(Material.GLOBE_BANNER_PATTERN, lang.label(p, "gui.language",
                 preference.toUpperCase(Locale.ROOT)), click));
+        Chrome.paint(inv);
     }
 
     private static ItemStack item(Material material, Component name, List<Component> lore) {
+        if (material == Material.BROWN_STAINED_GLASS_PANE) return Chrome.pane(material);
         ItemStack stack = new ItemStack(material);
         ItemMeta meta = stack.getItemMeta();
         meta.displayName(name);
         meta.lore(new ArrayList<>(lore));
         stack.setItemMeta(meta);
+        Chrome.plain(stack);
         return stack;
     }
 
@@ -124,6 +134,7 @@ public final class Menu implements Listener {
                 return;
             }
         }
+        Chrome.clicked(p);
         fill(holder.inventory, p);
     }
 
